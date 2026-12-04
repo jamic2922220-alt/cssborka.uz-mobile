@@ -135,6 +135,7 @@ public class MainActivity extends Activity {
                 {"updb", "YANGILASH", "ОБНОВИТЬ", "UPDATE"},
                 {"nick", "O'yindagi nik", "Ник в игре", "In-game nickname"},
                 {"gfx", "Grafika", "Графика", "Graphics"},
+                {"memlow", "O'yin xotira yetmay yopildi - grafika yanada yengillashtirildi", "Игра закрылась из-за нехватки памяти - графика облегчена ещё сильнее", "The game closed due to low memory - graphics made lighter"},
                 {"gfx_high", "Yuqori", "Высокая", "High"},
                 {"gfx_mid", "O'rta", "Средняя", "Medium"},
                 {"gfx_low", "Past (tez)", "Низкая (быстро)", "Low (fast)"},
@@ -877,12 +878,13 @@ public class MainActivity extends Activity {
                     {"gyro_smooth", "0.5"},
                     {"gyro_soft", "1"},
                     {"cl_showfps", p.getBoolean("fps", false) ? "1" : "0"},
-                    {"gl_picmip", "low".equals(p.getString("gfx", "high")) ? "1" : "0"},
+                    // memlow: telefon o'yinni xotira yetmay yopgan (mob_lowmem) - teksturalar 4 barobar kichik, izlar kam
+                    {"gl_picmip", p.getInt("memlow", 0) > 0 ? "2" : "low".equals(p.getString("gfx", "high")) ? "1" : "0"},
                     {"r_dynamic", "high".equals(p.getString("gfx", "high")) ? "1" : "0"},
                     {"fps_max", "low".equals(p.getString("gfx", "high")) ? "60" : "100"},
                     // yengil grafika: xotirani tejash (serverlarning maxsus o'yinchi modellari yuklanmaydi, izlar kam)
                     {"cl_minmodels", "low".equals(p.getString("gfx", "high")) ? "1" : "0"},
-                    {"r_decals", "low".equals(p.getString("gfx", "high")) ? "20" : "100"},
+                    {"r_decals", p.getInt("memlow", 0) > 0 ? "8" : "low".equals(p.getString("gfx", "high")) ? "20" : "100"},
                     {"developer", "0"},
                     {"cl_advertise_engine_in_name", "0"},   // dvijok nik oldiga "[Xash3D]" qo'shmasin (o'rniga "X | ")
                     {"scr_drawversion", "1"},   // menyu burchagida "X CLIENT v49/..." (dvijok nomi X CLIENT ga almashtirilgan)
@@ -1265,6 +1267,7 @@ public class MainActivity extends Activity {
                         boolean langChanged = !selLang[0].equals(lang);
                         p.edit().putString("nick", nickEd.getText().toString().trim())
                                 .putString("gfx", selGfx[0]).putBoolean("fps", fpsCb.isChecked())
+                                .putInt("memlow", "low".equals(selGfx[0]) ? p.getInt("memlow", 0) : 0)   // o'yinchi grafikani o'zi oshirsa - xotira rejimi bekor
                                 .putString("lang", selLang[0]).putFloat("sens", selSens[0])
                                 .putString("xsize", selSize[0]).putInt("xcolor", selColor[0])
                                 .putInt("xthick", selThick[0]).putBoolean("xdot", dotCb.isChecked())
@@ -1478,8 +1481,15 @@ public class MainActivity extends Activity {
                             if (k == null) continue;
                             // fonda (o'yinchi boshqa ilovaga o'tgan) xotira uchun yopilishi - yiqilish emas, Android o'zi qiladi
                             if ("mob_lowmem".equals(k) && e.getImportance() > android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE) continue;
+                            if ("mob_lowmem".equals(k)) {   // o'yin paytida xotira yetmadi - keyingi o'yindan grafika yanada yengil (teksturalar kichik)
+                                int ml = p.getInt("memlow", 0);
+                                if (ml == 0) {
+                                    p.edit().putInt("memlow", 1).putString("gfx", "low").apply();
+                                    runOnUiThread(new Runnable() { public void run() { try { android.widget.Toast.makeText(MainActivity.this, t("memlow"), android.widget.Toast.LENGTH_LONG).show(); } catch (Exception ignored) { } } });
+                                }
+                            }
                             String x = "imp=" + e.getImportance() + " r=" + r + (r == android.app.ApplicationExitInfo.REASON_CRASH_NATIVE ? "(native)" : "") + " desc=" + e.getDescription()
-                                    + " pss=" + (e.getPss() / 1024) + "MB " + phoneInfo() + " log=" + tail;
+                                    + " pss=" + (e.getPss() / 1024) + "MB memlow=" + p.getInt("memlow", 0) + " " + phoneInfo() + " log=" + tail;
                             sendProb(k, dev, x);
                         }
                         p.edit().putLong("exit_t", max).apply();
