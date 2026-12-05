@@ -345,13 +345,6 @@ public class MainActivity extends Activity {
         titles.addView(text(t("title"), 20, C_TEXT, true));
         titles.addView(text(t("subtitle"), 13, C_GOLD, true));
         head.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        Button refresh = button(t("refresh"), C_LINE);
-        refresh.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                loadServers();
-            }
-        });
         Button gear = button("⚙", C_LINE);
         gear.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         gear.setOnClickListener(new View.OnClickListener() {
@@ -360,10 +353,7 @@ public class MainActivity extends Activity {
                 showSettings();
             }
         });
-        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        glp.setMargins(0, 0, dp(8), 0);
-        head.addView(gear, glp);
-        head.addView(refresh);
+        head.addView(gear);   // "Yangilash" tugmasi olib tashlandi: ro'yxat o'zi yangilanadi, Serverlar oynasida o'z tugmasi bor
         root.addView(head);
 
         ScrollView scroll = new ScrollView(this);
