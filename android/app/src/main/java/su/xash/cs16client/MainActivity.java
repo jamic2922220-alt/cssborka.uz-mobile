@@ -2608,6 +2608,8 @@ public class MainActivity extends Activity {
                     apkBuild = j.optInt("apk_build", 0);
                     apkUrl = j.optString("apk_url", "");
                     apkMirror = j.optString("apk_mirror", "");
+                    // Google Play versiyasi: Play qoidasi - ilova o'zini Play'dan tashqarida yangilamaydi (yangilanish faqat Play orqali)
+                    if (BuildConfig.IS_GOOGLE_PLAY_BUILD) { apkBuild = 0; apkUrl = ""; apkMirror = ""; }
                     Object nw = j.opt("news");
                     if (nw instanceof JSONArray) news = (JSONArray) nw;
                     else if (nw instanceof JSONObject) news = new JSONArray().put(nw);
@@ -3723,6 +3725,8 @@ public class MainActivity extends Activity {
             if (n == null) continue;
             String id = n.optString("id", "");
             if (id.length() > 0 && hidden.contains("," + id + ",")) continue;
+            // Google Play versiyasi: APK yuklab olishga olib boradigan yangiliklar ko'rsatilmaydi (Play qoidasi)
+            if (BuildConfig.IS_GOOGLE_PLAY_BUILD && n.optString("url", "").toLowerCase(Locale.US).contains(".apk")) continue;
             String msg = n.optString(lang, "");
             if (msg.length() == 0) msg = n.optString("ru", n.optString("uz", n.optString("text", "")));
             if (msg.length() == 0) continue;

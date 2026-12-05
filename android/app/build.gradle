@@ -73,11 +73,11 @@ android {
 			proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.txt"
 		}
 
+		// release (Google Play AAB): kod qisqartirilmaydi - dvijok Java sinflarini JNI orqali nomi bilan chaqiradi
 		release {
-			minifyEnabled = true
-			shrinkResources = true
-
-			proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.txt"
+			minifyEnabled = false
+			shrinkResources = false
+			debuggable = false
 		}
 
 		create("continuous") {
@@ -95,9 +95,10 @@ android {
 	flavorDimensions += "version"
 
 	productFlavors {
+		// Google Play versiyasi: o'z ID (saytdagi APK "uz.boosttop.cs16" bilan to'qnashmaydi), o'z-o'zini yangilashsiz, AAB
 		create("googlePlay") {
 			dimension = "version"
-			applicationId = "in.celest.xash3d.cs16client"
+			applicationId = "uz.boosttop.xclient"
 			buildConfigField("Boolean", "IS_GOOGLE_PLAY_BUILD", "true")
 		}
 

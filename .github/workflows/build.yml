@@ -975,3 +975,28 @@ jobs:
             android/X-CLIENT.apk
             android/CS16-boosttop.apk
           make_latest: true
+      # Google Play uchun AAB (alohida ID uz.boosttop.xclient, o'z-o'zini yangilashsiz). Yiqilsa ham APK chiqishi buzilmaydi.
+      # Imzo - "upload key" sifatida o'sha doimiy kalit (Play Console -> App signing: Google o'z kaliti bilan qayta imzolaydi)
+      - name: Build AAB (Google Play)
+        id: aab
+        continue-on-error: true
+        working-directory: android
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          ./gradlew bundleGooglePlayRelease \
+            -Porg.gradle.java.installations.paths="$JAVA_HOME" \
+            -Porg.gradle.java.installations.auto-download=false
+          cp app/build/outputs/bundle/googlePlayRelease/app-googlePlay-release.aab X-CLIENT-play.aab
+          echo "$KEYSTORE_BASE64" | base64 -d > boosttop.jks
+          jarsigner -keystore boosttop.jks -storepass:env KEYSTORE_PASSWORD -keypass:env KEYSTORE_PASSWORD \
+            -sigalg SHA256withRSA -digestalg SHA-256 X-CLIENT-play.aab boosttop
+          rm -f boosttop.jks
+          jarsigner -verify X-CLIENT-play.aab | tail -1
+      - name: Release (Google Play AAB)
+        if: steps.aab.outcome == 'success'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          files: android/X-CLIENT-play.aab
