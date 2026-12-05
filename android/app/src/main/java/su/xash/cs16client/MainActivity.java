@@ -850,6 +850,17 @@ public class MainActivity extends Activity {
             writeBotsCfg();
             int c = p.getInt("xcolor", XCOLORS[0]);
             String color = ((c >> 16) & 0xff) + " " + ((c >> 8) & 0xff) + " " + (c & 0xff);
+            /* tiniq grafika: teksturalar to'liq o'lchamda (gl_picmip 0) - "Past" rejimda ham, agar telefonda 3 GB+ xotira bo'lsa
+             * (avval Past = yarim o'lcham, hamma narsa xira edi). Xotira yetmay yopilgan telefonda (memlow) - kichik teksturalar */
+            String gfx = p.getString("gfx", "high");
+            long ram = 0;
+            try {
+                android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
+                ((android.app.ActivityManager) getSystemService(Context.ACTIVITY_SERVICE)).getMemoryInfo(mi);
+                ram = mi.totalMem >> 20;
+            } catch (Exception ignored) {
+            }
+            String picmip = p.getInt("memlow", 0) > 0 ? "2" : ("low".equals(gfx) && ram > 0 && ram < 3000) ? "1" : "0";
             String[][] cv = {
                     {"ui_language", engineLang(lang)},
                     {"sensitivity", String.format(Locale.US, "%.1f", p.getFloat("sens", 3.0f))},
@@ -880,7 +891,14 @@ public class MainActivity extends Activity {
                     {"gyro_soft", "1"},
                     {"cl_showfps", p.getBoolean("fps", false) ? "1" : "0"},
                     // memlow: telefon o'yinni xotira yetmay yopgan (mob_lowmem) - teksturalar 4 barobar kichik, izlar kam
-                    {"gl_picmip", p.getInt("memlow", 0) > 0 ? "2" : "low".equals(p.getString("gfx", "high")) ? "1" : "0"},
+                    {"gl_picmip", picmip},
+                    // uzoqdagi pol/devorlar xira bo'lmasin (anizotropik filtr - zamonaviy telefonda deyarli tekin), 3D sahna ekranning
+                    // to'liq o'lchamida chiziladi. Yuqori: teksturalar biroz o'tkirroq (lodbias)
+                    {"gl_anisotropy", "high".equals(gfx) ? "8" : "mid".equals(gfx) ? "4" : "2"},
+                    {"gl_texture_lodbias", "high".equals(gfx) ? "-0.3" : "0"},
+                    {"gl_texture_nearest", "0"},
+                    {"gl_lightmap_nearest", "0"},
+                    {"r_scene_scale", "1"},
                     {"r_dynamic", "high".equals(p.getString("gfx", "high")) ? "1" : "0"},
                     {"fps_max", "low".equals(p.getString("gfx", "high")) ? "60" : "100"},
                     // yengil grafika: xotirani tejash (serverlarning maxsus o'yinchi modellari yuklanmaydi, izlar kam)
