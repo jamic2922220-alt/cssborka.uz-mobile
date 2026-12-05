@@ -228,6 +228,7 @@ public class MainActivity extends Activity {
                 {"acc_menu", "menyuda", "в меню", "in menu"},
                 {"acc_phone", "telefonda", "на телефоне", "on phone"},
                 {"acc_out", "Chiqish", "Выйти", "Sign out"},
+                {"acc_del", "O'chirish", "Удалить", "Delete"},
                 {"acc_err", "Internet yo'q yoki sayt javob bermadi", "Нет интернета или сайт не ответил", "No internet or the site did not respond"},
                 {"acc_xp", "O'yindagi vaqt uchun XP kompyuterdagidek yoziladi", "XP за время в игре начисляется как на компьютере", "XP for play time is counted like on PC"},
                 {"acc_tg", "Telegram orqali", "Через Telegram", "Via Telegram"},
@@ -2365,6 +2366,16 @@ public class MainActivity extends Activity {
                 }).start();
             }
         });
+        // Akkauntni butunlay o'chirish (Google Play talabi) - saytdagi sahifa: login + parol bilan
+        TextView del = text(t("acc_del"), 12, C_MUTED, false);
+        del.setPadding(dp(10), dp(4), 0, dp(4));
+        del.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openUrl("https://mmb.boost-top.com/delete.html#" + ("ru".equals(lang) || "en".equals(lang) ? lang : "uz"));
+            }
+        });
+        foot.addView(del);
         foot.addView(out);
         card.addView(foot);
         return card;
