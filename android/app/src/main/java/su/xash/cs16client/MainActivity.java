@@ -850,7 +850,7 @@ public class MainActivity extends Activity {
             writeBotsCfg();
             int c = p.getInt("xcolor", XCOLORS[0]);
             String color = ((c >> 16) & 0xff) + " " + ((c >> 8) & 0xff) + " " + (c & 0xff);
-            /* tiniq grafika: teksturalar to'liq o'lchamda (gl_picmip 0) - "Past" rejimda ham, agar telefonda 3 GB+ xotira bo'lsa
+            /* tiniq grafika: teksturalar to'liq o'lchamda (gl_picmip 0) - "Past" rejimda ham, agar telefonda 4 GB+ xotira bo'lsa
              * (avval Past = yarim o'lcham, hamma narsa xira edi). Xotira yetmay yopilgan telefonda (memlow) - kichik teksturalar */
             String gfx = p.getString("gfx", "high");
             long ram = 0;
@@ -860,7 +860,7 @@ public class MainActivity extends Activity {
                 ram = mi.totalMem >> 20;
             } catch (Exception ignored) {
             }
-            String picmip = p.getInt("memlow", 0) > 0 ? "2" : ("low".equals(gfx) && ram > 0 && ram < 3000) ? "1" : "0";
+            String picmip = p.getInt("memlow", 0) > 0 ? "2" : ("low".equals(gfx) && ram > 0 && ram < 4000) ? "1" : "0";
             String[][] cv = {
                     {"ui_language", engineLang(lang)},
                     {"sensitivity", String.format(Locale.US, "%.1f", p.getFloat("sens", 3.0f))},
