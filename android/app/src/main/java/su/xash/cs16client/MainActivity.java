@@ -283,6 +283,29 @@ public class MainActivity extends Activity {
         return key;
     }
 
+    /** Android 15+ (targetSdk 35+) ilovani ekranning eng chetigacha chizadi: tepadagi soat/batareya qatori, kamera teshigi
+     *  va pastdagi tugmalar ustiga matn tushib qolmasin - shu joylar qadar ichkariga suriladi (klaviatura ochilsa ham) */
+    private void fitInsets(View v) {
+        if (Build.VERSION.SDK_INT < 21) return;
+        final int l0 = v.getPaddingLeft(), t0 = v.getPaddingTop(), r0 = v.getPaddingRight(), b0 = v.getPaddingBottom();
+        v.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            @Override
+            public android.view.WindowInsets onApplyWindowInsets(View view, android.view.WindowInsets in) {
+                int l, t, r, b;
+                if (Build.VERSION.SDK_INT >= 30) {
+                    android.graphics.Insets x = in.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
+                    android.graphics.Insets k = in.getInsets(android.view.WindowInsets.Type.ime());
+                    l = x.left; t = x.top; r = x.right; b = Math.max(x.bottom, k.bottom);
+                } else {
+                    l = in.getSystemWindowInsetLeft(); t = in.getSystemWindowInsetTop(); r = in.getSystemWindowInsetRight(); b = in.getSystemWindowInsetBottom();
+                }
+                view.setPadding(l0 + l, t0 + t, r0 + r, b0 + b);
+                return in;
+            }
+        });
+        v.requestApplyInsets();
+    }
+
     private int dp(float v) {
         return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics());
     }
@@ -324,7 +347,14 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         String l = Locale.getDefault().getLanguage();
         String defLang = "ru".equals(l) || "uk".equals(l) || "be".equals(l) || "kk".equals(l) ? "ru" : ("en".equals(l) ? "en" : "uz");
-        lang = prefs().getString("lang", defLang);
+        SharedPreferences lp0 = prefs();
+        if (!lp0.contains("lang")) {
+            /* yangi o'rnatgan odam - ilova rus tilida ochiladi (keyin Sozlamalarda o'zgartiradi). Avval o'rnatganlarda
+             * (sozlamalari bor) til o'zgarmaydi - o'sha paytdagi tanlov saqlanadi */
+            boolean old = !lp0.getAll().isEmpty();
+            lp0.edit().putString("lang", old ? defLang : "ru").apply();
+        }
+        lang = lp0.getString("lang", defLang);
 
         if (Build.VERSION.SDK_INT >= 21) {
             getWindow().setStatusBarColor(C_BG);
@@ -345,8 +375,8 @@ public class MainActivity extends Activity {
         titles.addView(text(t("title"), 20, C_TEXT, true));
         titles.addView(text(t("subtitle"), 13, C_GOLD, true));
         head.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        Button gear = button("⚙", C_LINE);
-        gear.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        Button gear = button("⚙ " + t("settings"), C_LINE);   // faqat tishli g'ildirak belgisi bo'lsa ko'pchilik sozlamalar ekanini bilmasdi
+        gear.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         gear.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -389,6 +419,7 @@ public class MainActivity extends Activity {
         root.addView(foot);
 
         setContentView(root);
+        fitInsets(root);
         UpdCheckReceiver.schedule(this);
         autoLiteForWeakPhone();
         try {
@@ -2298,6 +2329,8 @@ public class MainActivity extends Activity {
             row.addView(av, alp);
         }
         TextView nm = text(me.optString("name", me.optString("login")), 16, ncColor(me.optString("nc", "")), true);
+        nm.setSingleLine(true);
+        nm.setEllipsize(TextUtils.TruncateAt.END);   // uzun nik ikki qatorga bo'linib ketmasin
         tx.addView(nm);
         tx.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -2694,6 +2727,7 @@ public class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(SV_BG);
         svDlg.setContentView(root);
+        fitInsets(root);
         svDlg.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
             @Override
             public void onDismiss(android.content.DialogInterface d) {
