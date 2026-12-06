@@ -2338,7 +2338,10 @@ public class MainActivity extends Activity {
                 showProfile();
             }
         });
-        tx.addView(text(t("acc_lvl") + " " + me.optInt("level") + "  ·  " + me.optInt("lvlxp") + " / " + me.optInt("lvlmax", 1000) + " XP", 12, C_GOLD, true));
+        TextView lv = text(t("acc_lvl") + " " + me.optInt("level") + "  ·  " + me.optInt("lvlxp") + " / " + me.optInt("lvlmax", 1000) + " XP", 12, C_GOLD, true);
+        lv.setSingleLine(true);
+        lv.setEllipsize(TextUtils.TruncateAt.END);
+        tx.addView(lv);
         row.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         Button gift = button(t("acc_daily"), 0xFFE0353F);
         gift.setOnClickListener(new View.OnClickListener() {
@@ -2347,7 +2350,14 @@ public class MainActivity extends Activity {
                 accDaily();
             }
         });
-        row.addView(gift);
+        /* tugma kengligi ekranning ~40% idan oshmasin: rus tilida "Ежедневный подарок" uzun - nik va daraja ustuni
+         * siqilib, harflar ustun bo'lib tushib qolardi. Uzun yozuv tugma ichida 2 qatorga bo'linadi */
+        gift.setMaxWidth((int) (getResources().getDisplayMetrics().widthPixels * 0.4f));
+        gift.setMaxLines(2);
+        gift.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        LinearLayout.LayoutParams gflp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        gflp.setMargins(dp(8), 0, 0, 0);
+        row.addView(gift, gflp);
         card.addView(row);
         ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(Math.max(1, me.optInt("lvlmax", 1000)));
