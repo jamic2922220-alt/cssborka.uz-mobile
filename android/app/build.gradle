@@ -113,6 +113,13 @@ android {
 	}
 }
 
+// Google Play: x86 (32-bit) olib tashlanadi - x86_64 yo'qligi uchun Play "64-bit talabi"ni buzadi. Saytdagi APK o'zgarmaydi.
+androidComponents {
+	onVariants(selector().withName(java.util.regex.Pattern.compile("googlePlay.*"))) { variant ->
+		variant.packaging.jniLibs.excludes.add("lib/x86/**")
+	}
+}
+
 static def getBuildNum() {
 	LocalDateTime now = LocalDateTime.now()
 	LocalDateTime releaseDate = LocalDateTime.of(2015, Month.OCTOBER, 29, 0, 0, 0)
