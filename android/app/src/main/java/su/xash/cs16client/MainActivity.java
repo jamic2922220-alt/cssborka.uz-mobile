@@ -431,7 +431,6 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {
         }
         loadConfig();
-        registerInstallReceiver();
         sendStat("open", null);
     }
 
@@ -3886,8 +3885,6 @@ public class MainActivity extends Activity {
     // ---------------- ilova ichida yangilash (PackageInstaller) ----------------
     private volatile boolean updating = false;
     private TextView updText;
-    private static final String ACTION_INSTALL = "uz.boosttop.cs16.INSTALL_STATUS";
-    private android.content.BroadcastReceiver installReceiver;
 
     /** Avval ogohlantiramiz: o'rnatishda ilova yopiladi (ko'pchilik buni "otib yubordi" deb o'ylaydi). */
     private void confirmSelfUpdate() {
@@ -4069,41 +4066,8 @@ public class MainActivity extends Activity {
         }).start();
     }
 
-    /** O'rnatish holati: tizim tasdiq oynasini so'rasa - ochamiz. */
-    private void registerInstallReceiver() {
-        installReceiver = new android.content.BroadcastReceiver() {
-            @Override
-            public void onReceive(Context ctx, Intent intent) {
-                int st = intent.getIntExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, -999);
-                if (st == android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION) {
-                    Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
-                    if (confirm != null) {
-                        confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                        try {
-                            startActivity(confirm);
-                        } catch (Exception ignored) {
-                        }
-                    }
-                } else if (st != android.content.pm.PackageInstaller.STATUS_SUCCESS) {
-                    updating = false;
-                    render();
-                    String msg = intent.getStringExtra(android.content.pm.PackageInstaller.EXTRA_STATUS_MESSAGE);
-                    if (st != android.content.pm.PackageInstaller.STATUS_FAILURE_ABORTED)
-                        showUpdateError((msg == null ? "status " + st : msg));
-                }
-            }
-        };
-        android.content.IntentFilter f = new android.content.IntentFilter(ACTION_INSTALL);
-        if (Build.VERSION.SDK_INT >= 33) registerReceiver(installReceiver, f, 4 /* RECEIVER_NOT_EXPORTED */);
-        else registerReceiver(installReceiver, f);
-    }
-
     @Override
     protected void onDestroy() {
-        try {
-            if (installReceiver != null) unregisterReceiver(installReceiver);
-        } catch (Exception ignored) {
-        }
         super.onDestroy();
     }
 
