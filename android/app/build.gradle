@@ -113,6 +113,12 @@ android {
 	}
 }
 
+// Google Play versiyasi: rasmiy baholash oynasi va Play orqali yangilanish (saytdagi APK'ga qo'shilmaydi)
+dependencies {
+	googlePlayImplementation 'com.google.android.play:review:2.0.2'
+	googlePlayImplementation 'com.google.android.play:app-update:2.1.0'
+}
+
 // Google Play: x86 (32-bit) olib tashlanadi - x86_64 yo'qligi uchun Play "64-bit talabi"ni buzadi. Saytdagi APK o'zgarmaydi.
 androidComponents {
 	onVariants(selector().withName(java.util.regex.Pattern.compile("googlePlay.*"))) { variant ->

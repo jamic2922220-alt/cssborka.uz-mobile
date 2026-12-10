@@ -61,6 +61,12 @@ jobs:
               '\t}\n\n') + s[j:]
           open(p, 'w', encoding='utf-8').write(s)
           print('in_gyro.c patched')
+          # boost-top: ping/tarmoq yozuvi (net_graph 3) konsol yopiq telefonda ham chiqsin
+          p = 'engine/client/cl_netgraph.c'
+          s = open(p, encoding='utf-8').read()
+          must('\tif( !host.allow_console )\n\t\treturn;\n\n\tif( cls.state != ca_active )', '\tif( cls.state != ca_active )')
+          open(p, 'w', encoding='utf-8').write(s)
+          print('cl_netgraph.c patched (ping without console)')
           PY
       - name: Patch touch + avto qayta ulanish
         run: |
@@ -703,6 +709,8 @@ jobs:
               "// ovozli chat va qo'shimcha panel",
               'touch_addbutton "voice" "touch/gfx/voicechat" "+voicerecord" 0.230000 0.130000 0.290000 0.237000 120 255 120 160 0 1',
               'touch_addbutton "more" "touch/gfx/hud_edit" "bt_more" 0.160000 0.130000 0.220000 0.237000 255 210 60 180 0 1',
+              "// o'yinchini bloklash / shikoyat (chat va ovoz)",
+              'touch_addbutton "block" "touch/gfx/block" "bt_block" 0.300000 0.130000 0.360000 0.237000 255 255 255 150 0 1',
               "// o'lganda kuzatish: oldingi / keyingi o'yinchi",
               'touch_addbutton "spec_prev" "touch/gfx/left" "follownext 1" 0.400000 0.860000 0.460000 0.967000 255 255 255 110 0 1',
               'touch_addbutton "spec_next" "touch/gfx/right" "follownext 0" 0.540000 0.860000 0.600000 0.967000 255 255 255 110 0 1',
@@ -788,6 +796,8 @@ jobs:
               "// ovozli chat va qo'shimcha panel",
               'touch_addbutton "voice" "touch/gfx/voicechat" "+voicerecord" 0.710000 0.130000 0.770000 0.237000 120 255 120 160 0 1',
               'touch_addbutton "more" "touch/gfx/hud_edit" "bt_more" 0.780000 0.130000 0.840000 0.237000 255 210 60 180 0 1',
+              "// o'yinchini bloklash / shikoyat (chat va ovoz)",
+              'touch_addbutton "block" "touch/gfx/block" "bt_block" 0.640000 0.130000 0.700000 0.237000 255 255 255 150 0 1',
               "// o'lganda kuzatish: oldingi / keyingi o'yinchi",
               'touch_addbutton "spec_prev" "touch/gfx/left" "follownext 1" 0.540000 0.860000 0.600000 0.967000 255 255 255 110 0 1',
               'touch_addbutton "spec_next" "touch/gfx/right" "follownext 0" 0.400000 0.860000 0.460000 0.967000 255 255 255 110 0 1',

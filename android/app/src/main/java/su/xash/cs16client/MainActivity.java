@@ -201,8 +201,41 @@ public class MainActivity extends Activity {
                 {"ctrl", "Boshqaruv", "Управление", "Controls"},
                 {"gyro", "Giroskop bilan nishon olish (PRO)", "Прицеливание гироскопом (PRO)", "Gyro aiming (PRO)"},
                 {"gyrosens", "Giroskop sezgirligi", "Чувствительность гироскопа", "Gyro sensitivity"},
-                {"ctrl_pro", "PRO (2 ta o'q tugmasi)", "PRO (2 кнопки огня)", "PRO (2 fire buttons)"},
+                {"ctrl_pro", "PRO", "PRO", "PRO"},
                 {"ctrl_std", "Standart", "Стандарт", "Standard"},
+                {"ctrl_left", "Chap qo'l", "Левша", "Left-handed"},
+                {"ctrl_big", "Katta tugmalar", "Крупные кнопки", "Big buttons"},
+                {"ctrl_hint", "O'yin ichida tugmalarni surib joylash va kattaligini o'zgartirish: chapdagi sariq ✎ tugmasi. Geympad (Bluetooth joystik) ulansa - o'zi ishlaydi.",
+                        "В игре кнопки можно двигать и менять их размер: жёлтая кнопка ✎ слева. Геймпад (Bluetooth-джойстик) работает сразу после подключения.",
+                        "In game you can move and resize buttons: the yellow ✎ button on the left. A Bluetooth gamepad works as soon as it is connected."},
+                {"gfx_turbo", "Turbo", "Турбо", "Turbo"},
+                {"ping", "Ping va tarmoqni ko'rsatish", "Показывать пинг и сеть", "Show ping and network"},
+                {"nsrv", "Serverda o'yinchilar ko'p bo'lsa xabar berish", "Сообщать, когда на сервере много игроков", "Notify when the server is busy"},
+                {"rep_t", "O'yinchiga shikoyat", "Пожаловаться на игрока", "Report a player"},
+                {"rep_s", "O'yin ichida: 🚫 tugmasi - o'yinchini bloklash (chat va ovozi yashiriladi) yoki shikoyat qilish.",
+                        "В игре: кнопка 🚫 - заблокировать игрока (чат и голос скрываются) или пожаловаться.",
+                        "In game: the 🚫 button blocks a player (chat and voice hidden) or reports them."},
+                {"rep_nick", "O'yinchining nigi", "Ник игрока", "Player nickname"},
+                {"rep_why", "Sabab", "Причина", "Reason"},
+                {"rep_r1", "Haqorat / so'kinish", "Оскорбления / мат", "Insults / swearing"},
+                {"rep_r2", "Chit (aim, WH)", "Читы (aim, WH)", "Cheats (aim, WH)"},
+                {"rep_r3", "Spam / reklama", "Спам / реклама", "Spam / ads"},
+                {"rep_r4", "Boshqa", "Другое", "Other"},
+                {"rep_more", "Batafsil (ixtiyoriy)", "Подробнее (необязательно)", "Details (optional)"},
+                {"rep_send", "Yuborish", "Отправить", "Send"},
+                {"rep_ok", "Shikoyat yuborildi. Rahmat! Adminlar ko'rib chiqadi.", "Жалоба отправлена. Спасибо! Админы рассмотрят.", "Report sent. Thanks! Admins will review it."},
+                {"rep_err", "Yuborilmadi: ", "Не отправлено: ", "Not sent: "},
+                {"rep_auto", "O'yindagi shikoyatingiz yuborildi: ", "Ваша жалоба из игры отправлена: ", "Your in-game report was sent: "},
+                {"fr_add", "＋ Do'st qo'shish", "＋ Добавить друга", "＋ Add friend"},
+                {"fr_q", "Login yoki ism (kamida 2 harf)", "Логин или имя (минимум 2 буквы)", "Login or name (at least 2 letters)"},
+                {"fr_find", "Qidirish", "Найти", "Search"},
+                {"fr_none", "Hech kim topilmadi", "Никого не найдено", "Nobody found"},
+                {"fr_sent", "So'rov yuborildi", "Запрос отправлен", "Request sent"},
+                {"fr_is", "Do'stingiz", "Уже друг", "Already a friend"},
+                {"fr_req", "Do'stlik so'rovlari", "Запросы в друзья", "Friend requests"},
+                {"fr_acc", "Qabul", "Принять", "Accept"},
+                {"fr_dec", "Rad", "Отклонить", "Decline"},
+                {"fr_join", "▶ qo'shilish", "▶ присоединиться", "▶ join"},
                 {"auto", "Avto", "Авто", "Auto"},
                 {"small", "Kichik", "Малый", "Small"},
                 {"medium", "O'rta", "Средний", "Medium"},
@@ -355,6 +388,30 @@ public class MainActivity extends Activity {
             lp0.edit().putString("lang", old ? defLang : "ru").apply();
         }
         lang = lp0.getString("lang", defLang);
+        // yangi versiya: giroskop hammada yoqiladi, sezgirlik o'rtacha (1.2). O'yinchi o'zi o'zgartirgan sezgirlik saqlanadi
+        if (!lp0.getBoolean("gyro_auto2", false)) {
+            SharedPreferences.Editor ge = lp0.edit().putBoolean("gyro_auto2", true).putBoolean("gyro", true);
+            if (!lp0.contains("gyrosens") || Math.abs(lp0.getFloat("gyrosens", 2.0f) - 2.0f) < 0.01f) ge.putFloat("gyrosens", 1.2f);
+            ge.apply();
+        }
+        // ilova (menyu) yiqilsa - sababi saqlanadi, keyingi ochilishda saytga yuboriladi
+        try {
+            final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
+            Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+                @Override
+                public void uncaughtException(Thread th, Throwable ex) {
+                    try {
+                        java.io.StringWriter sw = new java.io.StringWriter();
+                        ex.printStackTrace(new java.io.PrintWriter(sw));
+                        String st = sw.toString();
+                        prefs().edit().putString("jcrash", st.length() > 700 ? st.substring(0, 700) : st).commit();
+                    } catch (Throwable ignored) {
+                    }
+                    if (prev != null) prev.uncaughtException(th, ex);
+                }
+            });
+        } catch (Exception ignored) {
+        }
 
         if (Build.VERSION.SDK_INT >= 21) {
             getWindow().setStatusBarColor(C_BG);
@@ -432,11 +489,18 @@ public class MainActivity extends Activity {
         }
         loadConfig();
         sendStat("open", null);
+        prefs().edit().putLong("last_open", System.currentTimeMillis()).apply();
+        PlayHelper.checkUpdate(this);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        // 5 marta o'ynagandan keyin - Google'ning rasmiy "baholang" oynasi (Google o'zi qancha tez-tez chiqishini cheklaydi)
+        if (prefs().getInt("games", 0) >= 5 && !prefs().getBoolean("review_asked", false)) {
+            prefs().edit().putBoolean("review_asked", true).apply();
+            PlayHelper.askReview(this);
+        }
         reportGameIssues();
         presence = false;
         accLoad();
@@ -609,6 +673,7 @@ public class MainActivity extends Activity {
             toastLike(t("needsetup"));
             return;
         }
+        prefs().edit().putInt("games", prefs().getInt("games", 0) + 1).apply();
         if (askMic(ip)) return;
         writeFavorites();
         writeSettings();
@@ -700,8 +765,34 @@ public class MainActivity extends Activity {
         head = head.replaceAll("(?m)^\\s*touch_addbutton\\s+\"(voicechat|tedit|botmenu)\"[^\\n]*\\n?", "");
         tail = tail.replaceAll("(?m)^\\s*touch_addbutton\\s+\"(invprev|invnext)\"[^\\n]*\\n?", "");
         String add = (tail.contains("+voicerecord") ? "" : TOUCH_VOICE) + (tail.contains("touch_enableedit") ? "" : TOUCH_EDIT) + (tail.contains("yb menu") ? "" : TOUCH_BOTMENU);
+        if (!tail.contains("bt_block")) {
+            String spot = freeSpot(tail + add);
+            if (spot != null) add += "touch_addbutton \"block\" \"touch/gfx/block\" \"bt_block\" " + spot + " 255 255 255 150 0 1\n";
+        }
         if (add.length() > 0 && !tail.endsWith("\n")) tail += "\n";
         return head + tail + add;
+    }
+
+    /** Bloklash tugmasi uchun bo'sh joy: tepadagi ikki qatordan boshqa tugmalar bilan ustma-ust tushmaydigan birinchi katak. */
+    private static String freeSpot(String cfg) {
+        java.util.List<float[]> rs = new java.util.ArrayList<float[]>();
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?m)^\\s*touch_addbutton\\s+\"([^\"]*)\"\\s+\"[^\"]*\"\\s+\"([^\"]*)\"\\s+([-\\d.]+)\\s+([-\\d.]+)\\s+([-\\d.]+)\\s+([-\\d.]+)").matcher(cfg);
+        while (m.find()) {
+            if (m.group(2).equals("_move") || m.group(2).equals("_look") || m.group(1).startsWith("x_") || m.group(1).startsWith("_")) continue;
+            try {
+                rs.add(new float[]{Float.parseFloat(m.group(3)), Float.parseFloat(m.group(4)), Float.parseFloat(m.group(5)), Float.parseFloat(m.group(6))});
+            } catch (Exception ignored) {
+            }
+        }
+        float[][] rows = {{0f, 0.107f}, {0.13f, 0.237f}};
+        for (float[] row : rows)
+            for (float x = 0.27f; x <= 0.94f; x += 0.01f) {
+                float x2 = x + 0.06f;
+                boolean ok = true;
+                for (float[] r : rs) if (x < r[2] - 0.003f && x2 > r[0] + 0.003f && row[0] < r[3] - 0.003f && row[1] > r[1] + 0.003f) { ok = false; break; }
+                if (ok) return String.format(Locale.US, "%.6f %.6f %.6f %.6f", x, row[0], x2, row[1]);
+            }
+        return null;
     }
 
     private String touchPresetArg() {
@@ -723,7 +814,13 @@ public class MainActivity extends Activity {
                 String preset;
                 if ("pro".equals(lay)) preset = TOUCH_PRO;
                 else {
-                    InputStream in = getAssets().open("touch_presets/phone_ahsim.cfg");
+                    String an = "left".equals(lay) ? "touch_presets/boosttop_left.cfg" : "big".equals(lay) ? "touch_presets/boosttop_pro_big.cfg" : "touch_presets/phone_ahsim.cfg";
+                    InputStream in;
+                    try {
+                        in = getAssets().open(an);
+                    } catch (Exception e) {
+                        in = getAssets().open("touch_presets/phone_ahsim.cfg");
+                    }
                     java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
                     byte[] buf = new byte[8192];
                     int n;
@@ -880,7 +977,9 @@ public class MainActivity extends Activity {
                 ram = mi.totalMem >> 20;
             } catch (Exception ignored) {
             }
-            String picmip = p.getInt("memlow", 0) > 0 ? "2" : ("low".equals(gfx) && ram > 0 && ram < 4000) ? "1" : "0";
+            boolean turbo = "turbo".equals(gfx), lowish = turbo || "low".equals(gfx);
+            float gs = p.getFloat("gyrosens", 1.2f);
+            String picmip = p.getInt("memlow", 0) > 0 || turbo ? "2" : ("low".equals(gfx) && ram > 0 && ram < 4000) ? "1" : "0";
             String[][] cv = {
                     {"ui_language", engineLang(lang)},
                     {"sensitivity", String.format(Locale.US, "%.1f", p.getFloat("sens", 3.0f))},
@@ -902,28 +1001,35 @@ public class MainActivity extends Activity {
                     {"cl_dynamiccrosshair", "0"},
                     {"hud_fastswitch", "1"},
                     // giroskop PRO: titrashni yumshatish, mayda harakatda aniqlik
-                    {"gyro_yaw", String.format(Locale.US, "%.1f", p.getFloat("gyrosens", 2.0f))},
-                    {"gyro_pitch", String.format(Locale.US, "%.1f", p.getFloat("gyrosens", 2.0f))},
+                    // giroskop: qiymat 1.0 - telefon necha gradus burilsa, nishon ham shuncha (tabiiy). Tepaga-pastga biroz sekinroq
+                    {"gyro_yaw", String.format(Locale.US, "%.2f", gs)},
+                    {"gyro_pitch", String.format(Locale.US, "%.2f", gs * 0.85f)},
                     {"gyro_roll", "0"},
                     {"gyro_yaw_deadzone", "0.8"},
                     {"gyro_pitch_deadzone", "0.8"},
                     {"gyro_smooth", "0.5"},
                     {"gyro_soft", "1"},
                     {"cl_showfps", p.getBoolean("fps", false) ? "1" : "0"},
+                    // ping va tarmoq: faqat matn (fps, ms, kiruvchi/chiquvchi), grafik chizilmaydi
+                    {"net_graph", p.getBoolean("ping", false) ? "3" : "0"},
+                    {"net_graphpos", "0"},
+                    // geympad: tayoqchalar sezgirligi (yurish chap tayoqcha, nishon o'ng tayoqcha)
+                    {"joy_enable", "1"},
                     // memlow: telefon o'yinni xotira yetmay yopgan (mob_lowmem) - teksturalar 4 barobar kichik, izlar kam
                     {"gl_picmip", picmip},
                     // uzoqdagi pol/devorlar xira bo'lmasin (anizotropik filtr - zamonaviy telefonda deyarli tekin), 3D sahna ekranning
                     // to'liq o'lchamida chiziladi. Yuqori: teksturalar biroz o'tkirroq (lodbias)
-                    {"gl_anisotropy", "high".equals(gfx) ? "8" : "mid".equals(gfx) ? "4" : "2"},
+                    {"gl_anisotropy", "high".equals(gfx) ? "8" : "mid".equals(gfx) ? "4" : turbo ? "1" : "2"},
                     {"gl_texture_lodbias", "high".equals(gfx) ? "-0.3" : "0"},
                     {"gl_texture_nearest", "0"},
                     {"gl_lightmap_nearest", "0"},
-                    {"r_scene_scale", "1"},
+                    // Turbo: 3D sahna ekranning 75% o'lchamida chiziladi (HUD tiniq qoladi) - kuchsiz telefonda FPS ancha oshadi
+                    {"r_scene_scale", turbo ? "0.75" : "1"},
                     {"r_dynamic", "high".equals(p.getString("gfx", "high")) ? "1" : "0"},
-                    {"fps_max", "low".equals(p.getString("gfx", "high")) ? "60" : "100"},
+                    {"fps_max", lowish ? "60" : "100"},
                     // yengil grafika: xotirani tejash (serverlarning maxsus o'yinchi modellari yuklanmaydi, izlar kam)
-                    {"cl_minmodels", "low".equals(p.getString("gfx", "high")) ? "1" : "0"},
-                    {"r_decals", p.getInt("memlow", 0) > 0 ? "8" : "low".equals(p.getString("gfx", "high")) ? "20" : "100"},
+                    {"cl_minmodels", lowish ? "1" : "0"},
+                    {"r_decals", p.getInt("memlow", 0) > 0 || turbo ? "8" : lowish ? "20" : "100"},
                     {"developer", "0"},
                     {"cl_advertise_engine_in_name", "0"},   // dvijok nik oldiga "[Xash3D]" qo'shmasin (o'rniga "X | ")
                     {"scr_drawversion", "1"},   // menyu burchagida "X CLIENT v49/..." (dvijok nomi X CLIENT ga almashtirilgan)
@@ -950,7 +1056,7 @@ public class MainActivity extends Activity {
             if (!dir.exists()) return;
             StringBuilder sb = new StringBuilder();
             for (String[] v : cv) sb.append(v[0]).append(" \"").append(v[1]).append("\"\n");
-            if (p.contains("gyro")) sb.append("gyro_enable \"").append(p.getBoolean("gyro", false) ? "1" : "0").append("\"\n");
+            sb.append("gyro_enable \"").append(p.getBoolean("gyro", true) ? "1" : "0").append("\"\n");
             String nick = p.getString("nick", "").replace("\"", "").replace(";", "").trim();
             // kompyuterdagi X CLIENT kabi: nik oldida "X | " belgisi (serverda X CLIENT o'yinchisi ekani ko'rinsin)
             if (nick.length() == 0) nick = playerName().replace("\"", "").replace(";", "").trim();   // o'yin ichida o'zgartirilgan nik
@@ -967,6 +1073,7 @@ public class MainActivity extends Activity {
             File cfg = new File(dir, "config.cfg");
             if (!cfg.exists()) return; // birinchi ishga tushishda dvijok o'zi yaratadi
             StringBuilder out = new StringBuilder();
+            final boolean padDone = p.getBoolean("pad_binds1", false);
             {
                 java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(new java.io.FileInputStream(cfg), "UTF-8"));
                 String line;
@@ -976,19 +1083,32 @@ public class MainActivity extends Activity {
                     for (String[] v : cv) if (tl.startsWith(v[0] + " ") || tl.equals(v[0])) ours = true;
                     if (p.getString("nick", "").trim().length() > 0 && tl.startsWith("name ")) ours = true;
                     if (tl.startsWith("setinfo _bt")) ours = true;
-                    if (p.contains("gyro") && tl.startsWith("gyro_enable ")) ours = true;
+                    if (tl.startsWith("gyro_enable ")) ours = true;
+                    // geympad tugmalari bir marta CS uchun qulay joylashuvga qo'yiladi (keyin o'yinchi o'zgartirsa - saqlanadi)
+                    if (!padDone) for (String[] b : PAD_BINDS) if (tl.toLowerCase(Locale.ROOT).startsWith("bind \"" + b[0].toLowerCase(Locale.ROOT) + "\"")) ours = true;
                     if (!ours) out.append(line).append('\n');
                 }
                 br.close();
             }
             out.append(sb);
+            if (!padDone) for (String[] b : PAD_BINDS) out.append("bind \"").append(b[0]).append("\" \"").append(b[1]).append("\"\n");
             FileOutputStream co = new FileOutputStream(cfg);
             co.write(out.toString().getBytes("UTF-8"));
             co.close();
+            if (!padDone) p.edit().putBoolean("pad_binds1", true).apply();
             p.edit().putFloat("sens_w", p.getFloat("sens", 3.0f)).apply();
         } catch (Exception ignored) {
         }
     }
+
+    /** Geympad (Xbox/PlayStation tartibi): tetiklar - otish va nishon, A - sakrash, B - o'tirish, X - o'q joylash. */
+    private static final String[][] PAD_BINDS = {
+            {"RTRIGGER", "+attack"}, {"R2_BUTTON", "+attack"}, {"LTRIGGER", "+attack2"}, {"L2_BUTTON", "+attack2"},
+            {"A_BUTTON", "+jump"}, {"B_BUTTON", "+duck"}, {"X_BUTTON", "+reload"}, {"Y_BUTTON", "lastinv"},
+            {"L1_BUTTON", "invprev"}, {"R1_BUTTON", "invnext"}, {"STICK1", "+speed"}, {"STICK2", "+use"},
+            {"DPAD_UP", "buy"}, {"DPAD_DOWN", "drop"}, {"DPAD_LEFT", "showvguimenu 38"}, {"DPAD_RIGHT", "bt_block"},
+            {"BACK", "+showscores"},
+    };
 
     /** Pritsel ko'rinishi (namuna). */
     private class CrossView extends View {
@@ -1213,9 +1333,9 @@ public class MainActivity extends Activity {
         final CheckBox gyroCb = new CheckBox(this);
         gyroCb.setText(t("gyro"));
         gyroCb.setTextColor(C_TEXT);
-        gyroCb.setChecked(p.getBoolean("gyro", false));
+        gyroCb.setChecked(p.getBoolean("gyro", true));
         box.addView(gyroCb);
-        final float[] selGyro = {p.getFloat("gyrosens", 2.0f)};
+        final float[] selGyro = {p.getFloat("gyrosens", 1.2f)};
         final TextView gyroLabel = text("", 13, C_MUTED, false);
         gyroLabel.setText(t("gyrosens") + ": " + String.format(Locale.US, "%.1f", selGyro[0]));
         box.addView(gyroLabel);
@@ -1240,7 +1360,7 @@ public class MainActivity extends Activity {
         box.addView(gsb);
 
         // boshqaruv
-        final String[] LAYS = {"pro", "std"};
+        final String[] LAYS = {"pro", "left", "big", "std"};
         final String[] selLay = {p.getString("touchlay", "pro")};
         TextView ct = text(t("ctrl"), 14, C_GOLD, true);
         ct.setPadding(0, dp(10), 0, 0);
@@ -1250,7 +1370,7 @@ public class MainActivity extends Activity {
         for (int i = 0; i < LAYS.length; i++) {
             final int k = i;
             layBtns[i] = button(t("ctrl_" + LAYS[i]), C_LINE);
-            layBtns[i].setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            layBtns[i].setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
             layBtns[i].setBackground(round(LAYS[i].equals(selLay[0]) ? C_ACCENT : C_LINE, 8, 0));
             layBtns[i].setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -1264,9 +1384,10 @@ public class MainActivity extends Activity {
             layRow.addView(layBtns[i], lp);
         }
         box.addView(layRow);
+        box.addView(text(t("ctrl_hint"), 11, C_MUTED, false));
 
         // grafika
-        final String[] GFX = {"high", "mid", "low"};
+        final String[] GFX = {"high", "mid", "low", "turbo"};
         final String[] selGfx = {p.getString("gfx", "high")};
         TextView gt = text(t("gfx"), 14, C_GOLD, true);
         gt.setPadding(0, dp(10), 0, 0);
@@ -1296,6 +1417,32 @@ public class MainActivity extends Activity {
         fpsCb.setTextColor(C_TEXT);
         fpsCb.setChecked(p.getBoolean("fps", false));
         box.addView(fpsCb);
+        final CheckBox pingCb = new CheckBox(this);
+        pingCb.setText(t("ping"));
+        pingCb.setTextColor(C_TEXT);
+        pingCb.setChecked(p.getBoolean("ping", false));
+        box.addView(pingCb);
+        final CheckBox nsrvCb = new CheckBox(this);
+        nsrvCb.setText(t("nsrv"));
+        nsrvCb.setTextColor(C_TEXT);
+        nsrvCb.setChecked(p.getBoolean("nsrv", true));
+        box.addView(nsrvCb);
+
+        // o'yinchiga shikoyat (Google Play: foydalanuvchilar yozadigan chat bo'lgani uchun shikoyat va bloklash bo'lishi shart)
+        TextView rt = text(t("rep_t"), 14, C_GOLD, true);
+        rt.setPadding(0, dp(12), 0, 0);
+        box.addView(rt);
+        box.addView(text(t("rep_s"), 11, C_MUTED, false));
+        Button repBtn = button("🚫 " + t("rep_t"), C_LINE);
+        repBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showReport("", "");
+            }
+        });
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rlp.setMargins(0, dp(6), 0, dp(6));
+        box.addView(repBtn, rlp);
 
         new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog)
                 .setTitle("⚙ " + t("settings"))
@@ -1306,7 +1453,8 @@ public class MainActivity extends Activity {
                         boolean langChanged = !selLang[0].equals(lang);
                         p.edit().putString("nick", nickEd.getText().toString().trim())
                                 .putString("gfx", selGfx[0]).putBoolean("fps", fpsCb.isChecked())
-                                .putInt("memlow", "low".equals(selGfx[0]) ? p.getInt("memlow", 0) : 0)   // o'yinchi grafikani o'zi oshirsa - xotira rejimi bekor
+                                .putBoolean("ping", pingCb.isChecked()).putBoolean("nsrv", nsrvCb.isChecked())
+                                .putInt("memlow", "low".equals(selGfx[0]) || "turbo".equals(selGfx[0]) ? p.getInt("memlow", 0) : 0)   // o'yinchi grafikani o'zi oshirsa - xotira rejimi bekor
                                 .putString("lang", selLang[0]).putFloat("sens", selSens[0])
                                 .putString("xsize", selSize[0]).putInt("xcolor", selColor[0])
                                 .putInt("xthick", selThick[0]).putBoolean("xdot", dotCb.isChecked())
@@ -1352,13 +1500,10 @@ public class MainActivity extends Activity {
                     File base = baseDir();
                     if (!base.exists() && !base.mkdirs()) throw new Exception("mkdir " + base);
                     String basePath = base.getCanonicalPath() + File.separator;
-                    c = (HttpURLConnection) new URL(dataUrl).openConnection();
-                    c.setConnectTimeout(15000);
-                    c.setReadTimeout(30000);
-                    c.setInstanceFollowRedirects(true);
-                    if (c.getResponseCode() != 200) throw new Exception("HTTP " + c.getResponseCode());
-                    final long total = c.getContentLength() > 0 ? c.getContentLength() : (long) dataSizeMb * 1024 * 1024;
-                    CountingStream in = new CountingStream(c.getInputStream());
+                    // internet uzilsa - fayl boshidan emas, uzilgan joyidan davom etadi (HTTP Range)
+                    ResumeStream rs = new ResumeStream(dataUrl);
+                    final long total = rs.total > 0 ? rs.total : (long) dataSizeMb * 1024 * 1024;
+                    CountingStream in = new CountingStream(rs);
                     ZipInputStream zip = new ZipInputStream(in);
                     ZipEntry e;
                     byte[] buf = new byte[65536];
@@ -1416,6 +1561,82 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    /** Uzilishga chidamli yuklash oqimi: ulanish uzilsa ~10 daqiqagacha qayta ulanib, qolgan qismini so'raydi. */
+    static final class ResumeStream extends InputStream {
+        private final String url;
+        private HttpURLConnection c;
+        private InputStream in;
+        long pos = 0, total = -1;
+        private int fails = 0;
+
+        ResumeStream(String url) throws java.io.IOException {
+            this.url = url;
+            open();
+        }
+
+        private void open() throws java.io.IOException {
+            c = (HttpURLConnection) new URL(url).openConnection();
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(30000);
+            c.setInstanceFollowRedirects(true);
+            if (pos > 0) c.setRequestProperty("Range", "bytes=" + pos + "-");
+            int code = c.getResponseCode();
+            if (pos > 0 && code != 206) throw new java.io.IOException("HTTP " + code + " (davom ettirib bo'lmadi)");
+            if (pos == 0 && code != 200) throw new java.io.IOException("HTTP " + code);
+            if (pos == 0) total = c.getContentLength() > 0 ? c.getContentLength() : -1;
+            in = c.getInputStream();
+        }
+
+        private void drop() {
+            try {
+                if (in != null) in.close();
+            } catch (Exception ignored) {
+            }
+            try {
+                if (c != null) c.disconnect();
+            } catch (Exception ignored) {
+            }
+            in = null;
+            c = null;
+        }
+
+        @Override
+        public int read(byte[] b, int off, int len) throws java.io.IOException {
+            while (true) {
+                try {
+                    if (in == null) open();
+                    int n = in.read(b, off, len);
+                    if (n < 0 && total > 0 && pos < total) throw new java.io.IOException("uzildi " + pos + "/" + total);
+                    if (n > 0) {
+                        pos += n;
+                        fails = 0;
+                    }
+                    return n;
+                } catch (java.io.IOException e) {
+                    drop();
+                    if (++fails > 40 || (e.getMessage() != null && e.getMessage().contains("davom ettirib"))) throw e;
+                    try {
+                        Thread.sleep(Math.min(15000, 1500L * fails));
+                    } catch (InterruptedException ie) {
+                        throw e;
+                    }
+                }
+            }
+        }
+
+        @Override
+        public int read() throws java.io.IOException {
+            byte[] one = new byte[1];
+            int n = read(one, 0, 1);
+            return n < 0 ? -1 : one[0] & 0xff;
+        }
+
+        @Override
+        public void close() {
+            drop();
+        }
+    }
+
     /** Zip ichida ortiqcha papka bo'lsa ham (masalan cs16_data/cstrike/...) to'g'ri joyga ochadi. */
     private static String normalizeEntry(String n) {
         n = n.replace('\\', '/');
@@ -1461,6 +1682,7 @@ public class MainActivity extends Activity {
     private static final String XC_API = "https://mmb.boost-top.com/xc_api.php";
     private volatile JSONObject accMe = null;
     private volatile JSONArray accFriends = null;
+    private volatile JSONArray accReq = null;
     private volatile boolean accLoading = false;
     private volatile boolean presence = false;
 
@@ -1504,6 +1726,12 @@ public class MainActivity extends Activity {
             public void run() {
                 try {
                     SharedPreferences p = prefs();
+                    String jc = p.getString("jcrash", null);
+                    if (jc != null) {
+                        p.edit().remove("jcrash").apply();
+                        sendProb("mob_crash", dev, "java " + phoneInfo() + " " + jc);
+                    }
+                    sendGameReports(p);
                     String tail = logTail();
                     if (Build.VERSION.SDK_INT >= 30) {
                         android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
@@ -1558,6 +1786,119 @@ public class MainActivity extends Activity {
                 }
             }
         }).start();
+    }
+
+    /** O'yin ichidagi 🚫 menyusidan yuborilgan shikoyatlar: dvijok jurnaliga yoziladi, bu yerda saytga jo'natiladi. */
+    private void sendGameReports(SharedPreferences p) {
+        try {
+            File log = new File(baseDir(), "engine.log");
+            if (!log.exists() || log.length() > 8 * 1024 * 1024) return;
+            String txt = new String(readAll(log), "UTF-8");
+            String head = txt.substring(0, Math.min(200, txt.length()));
+            int from = head.hashCode() == p.getInt("rep_head", 0) ? p.getInt("rep_pos", 0) : 0;
+            if (from > txt.length()) from = 0;
+            int i = txt.indexOf("BT: report \"", from), last = from, sent = 0;
+            StringBuilder names = new StringBuilder();
+            while (i >= 0 && sent < 5) {
+                int a = i + 12, b = txt.indexOf('"', a);
+                if (b < 0 || b - a > 64) break;
+                String nick = txt.substring(a, b);
+                int c = txt.lastIndexOf("Connecting to ", i);
+                String ip = c >= 0 ? txt.substring(c + 14, Math.min(txt.length(), c + 74)).split("[.]{3}|\\s")[0] : "?";
+                sendReport(nick, "game", "", ip);
+                names.append(names.length() > 0 ? ", " : "").append(nick);
+                sent++;
+                last = b;
+                i = txt.indexOf("BT: report \"", b);
+            }
+            if (i >= 0) last = txt.length();   // juda ko'p bo'lsa qolganlari tashlab yuboriladi
+            p.edit().putInt("rep_head", head.hashCode()).putInt("rep_pos", Math.max(last, from)).apply();
+            if (sent > 0) {
+                final String nm = names.toString();
+                runOnUiThread(new Runnable() { public void run() { toastLike(t("rep_auto") + nm); } });
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** Shikoyat saytga (admin Telegram'iga) boradi. Chit bo'lsa va akkaunt bo'lsa - chiterlar ro'yxatiga ham. */
+    private String sendReport(String nick, String why, String more, String ip) {
+        try {
+            String names = "game".equals(why) ? "o'yin ichidan" : "r1".equals(why) ? "haqorat" : "r2".equals(why) ? "chit" : "r3".equals(why) ? "spam" : "boshqa";
+            String txt = "Telefon: o'yinchiga shikoyat - «" + nick + "», sabab: " + names + ", server: " + ip + (more.length() > 0 ? "\n" + more : "");
+            String tok = accToken();
+            JSONObject r = xcPost("a=feedback&kind=complain&text=" + enc(txt) + "&nick=" + enc(prefs().getString("nick", "")) + "&ver=" + enc("apk" + myBuild())
+                    + (tok.length() > 0 ? "&token=" + enc(tok) : ""));
+            if ("r2".equals(why) && tok.length() > 0 && ip.matches("[\\w.\\-]+:\\d+"))
+                xcPost("a=cheat_rep&token=" + enc(tok) + "&ip=" + enc(ip) + "&nick=" + enc(nick) + "&why=other");
+            return r.optBoolean("ok") ? null : r.optString("msg", r.optString("err", "?"));
+        } catch (Exception e) {
+            return e.getClass().getSimpleName();
+        }
+    }
+
+    private void showReport(String nick0, String ip0) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(18), dp(10), dp(18), dp(4));
+        box.setBackgroundColor(C_CARD);
+        box.addView(text(t("rep_nick"), 13, C_GOLD, true));
+        final EditText nick = new EditText(this);
+        nick.setSingleLine(true);
+        nick.setTextColor(C_TEXT);
+        nick.setText(nick0);
+        nick.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(40)});
+        box.addView(nick);
+        TextView wt = text(t("rep_why"), 13, C_GOLD, true);
+        wt.setPadding(0, dp(8), 0, 0);
+        box.addView(wt);
+        final android.widget.RadioGroup rg = new android.widget.RadioGroup(this);
+        final String[] keys = {"r1", "r2", "r3", "r4"};
+        for (int i = 0; i < keys.length; i++) {
+            android.widget.RadioButton rb = new android.widget.RadioButton(this);
+            rb.setText(t("rep_" + keys[i]));
+            rb.setTextColor(C_TEXT);
+            rb.setId(1000 + i);
+            rg.addView(rb);
+        }
+        rg.check(1000);
+        box.addView(rg);
+        final EditText more = new EditText(this);
+        more.setHint(t("rep_more"));
+        more.setHintTextColor(C_MUTED);
+        more.setTextColor(C_TEXT);
+        more.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(300)});
+        box.addView(more);
+        String ipx = ip0;
+        if (ipx.length() == 0) {
+            try {
+                JSONArray ha = new JSONArray(prefs().getString("hist", "[]"));
+                if (ha.length() > 0) ipx = ha.optString(0);
+            } catch (Exception ignored) {
+            }
+        }
+        final String ip = ipx;
+        new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog)
+                .setTitle("🚫 " + t("rep_t"))
+                .setView(box)
+                .setPositiveButton(t("rep_send"), new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int w) {
+                        final String n = nick.getText().toString().trim();
+                        if (n.length() == 0) return;
+                        int id = rg.getCheckedRadioButtonId();
+                        final String why = id >= 1000 && id < 1004 ? keys[id - 1000] : "r4";
+                        final String m = more.getText().toString().trim();
+                        new Thread(new Runnable() {
+                            public void run() {
+                                final String err = sendReport(n, why, m, ip);
+                                runOnUiThread(new Runnable() { public void run() { toastLike(err == null ? t("rep_ok") : t("rep_err") + err); } });
+                            }
+                        }).start();
+                    }
+                })
+                .setNegativeButton(t("cancel"), null)
+                .show();
     }
 
     private static int count(String s, String w) {
@@ -1642,6 +1983,110 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void friendAct(final String act, final String login) {
+        final String tok = accToken();
+        if (tok.length() == 0) return;
+        new Thread(new Runnable() {
+            public void run() {
+                String msg;
+                try {
+                    JSONObject r = xcPost("a=" + act + "&token=" + enc(tok) + "&login=" + enc(login));
+                    msg = r.optBoolean("ok") ? ("sent".equals(r.optString("st")) ? t("fr_sent") : "friend".equals(r.optString("st")) ? t("fr_is") : null) : r.optString("msg", "?");
+                } catch (Exception e) {
+                    msg = e.getClass().getSimpleName();
+                }
+                final String m = msg;
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        if (m != null) toastLike(m);
+                        accLoad();
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private void showAddFriend() {
+        final String tok = accToken();
+        if (tok.length() == 0) return;
+        final LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(18), dp(10), dp(18), dp(4));
+        box.setBackgroundColor(C_CARD);
+        final EditText q = new EditText(this);
+        q.setSingleLine(true);
+        q.setHint(t("fr_q"));
+        q.setHintTextColor(C_MUTED);
+        q.setTextColor(C_TEXT);
+        box.addView(q);
+        final LinearLayout res = new LinearLayout(this);
+        res.setOrientation(LinearLayout.VERTICAL);
+        box.addView(res);
+        Button go = button(t("fr_find"), C_LINE);
+        box.addView(go);
+        go.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                final String s = q.getText().toString().trim();
+                if (s.length() < 2) return;
+                res.removeAllViews();
+                res.addView(text("...", 12, C_MUTED, false));
+                new Thread(new Runnable() {
+                    public void run() {
+                        JSONArray l = null;
+                        try {
+                            JSONObject r = xcPost("a=user_search&token=" + enc(tok) + "&q=" + enc(s));
+                            l = r.optJSONArray("list");
+                        } catch (Exception ignored) {
+                        }
+                        final JSONArray fl = l;
+                        runOnUiThread(new Runnable() {
+                            public void run() {
+                                res.removeAllViews();
+                                if (fl == null || fl.length() == 0) {
+                                    res.addView(text(t("fr_none"), 12, C_MUTED, false));
+                                    return;
+                                }
+                                for (int i = 0; i < fl.length(); i++) {
+                                    JSONObject u = fl.optJSONObject(i);
+                                    if (u == null) continue;
+                                    final String lg = u.optString("login");
+                                    String st = u.optString("st");
+                                    LinearLayout row = new LinearLayout(MainActivity.this);
+                                    row.setOrientation(LinearLayout.HORIZONTAL);
+                                    row.setGravity(Gravity.CENTER_VERTICAL);
+                                    row.addView(text(u.optString("name", lg) + "  (" + lg + ", " + u.optInt("level") + " lvl)", 13, C_TEXT, false),
+                                            new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                                    final TextView b = text("friend".equals(st) ? t("fr_is") : "sent".equals(st) ? t("fr_sent") : "req".equals(st) ? t("fr_acc") : "＋", 13, C_GOLD, true);
+                                    b.setPadding(dp(10), dp(8), dp(4), dp(8));
+                                    if (!"friend".equals(st) && !"sent".equals(st)) {
+                                        b.setOnClickListener(new View.OnClickListener() {
+                                            @Override
+                                            public void onClick(View v) {
+                                                b.setText(t("fr_sent"));
+                                                b.setOnClickListener(null);
+                                                friendAct("friend_add", lg);
+                                            }
+                                        });
+                                    }
+                                    row.addView(b);
+                                    res.addView(row);
+                                }
+                            }
+                        });
+                    }
+                }).start();
+            }
+        });
+        ScrollView sv = new ScrollView(this);
+        sv.addView(box);
+        new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog)
+                .setTitle(t("fr_add"))
+                .setView(sv)
+                .setNegativeButton(t("cancel"), null)
+                .show();
+    }
+
     /** Profil va do'stlar - fonda, keyin ekran yangilanadi. Token eskirgan bo'lsa - chiqib ketadi. */
     private void accLoad() {
         final String tok = accToken();
@@ -1658,7 +2103,10 @@ public class MainActivity extends Activity {
                     } else if (me.optBoolean("ok")) {
                         accMe = me.optJSONObject("me");
                         JSONObject fr = xcPost("a=friends&token=" + enc(tok));
-                        if (fr.optBoolean("ok")) accFriends = fr.optJSONArray("friends");
+                        if (fr.optBoolean("ok")) {
+                            accFriends = fr.optJSONArray("friends");
+                            accReq = fr.optJSONArray("req");
+                        }
                     }
                 } catch (Exception ignored) {
                 }
@@ -2374,7 +2822,7 @@ public class MainActivity extends Activity {
                 on++;
                 String where = f.optString("server", "");
                 String st = f.optInt("mob") == 1 ? t("acc_phone") + (where.length() > 0 ? " · " + where : "") : (where.length() > 0 ? where : t("acc_menu"));
-                TextView ft = text("●  " + f.optString("name") + "  —  " + st, 13, C_MUTED, false);
+                TextView ft = text("●  " + f.optString("name") + "  —  " + st + (where.length() > 0 ? "   " + t("fr_join") : ""), 13, C_MUTED, false);
                 ft.setPadding(0, dp(3), 0, dp(3));
                 final String ip = where;
                 if (ip.length() > 0) {
@@ -2390,6 +2838,42 @@ public class MainActivity extends Activity {
             }
         }
         if (on == 0) card.addView(text(t("acc_nofr"), 12, C_MUTED, false));
+        JSONArray rq = accReq;
+        if (rq != null && rq.length() > 0) {
+            TextView rh = text(t("fr_req"), 13, C_TEXT, true);
+            rh.setPadding(0, dp(8), 0, dp(2));
+            card.addView(rh);
+            for (int i = 0; i < rq.length() && i < 5; i++) {
+                JSONObject f = rq.optJSONObject(i);
+                if (f == null) continue;
+                final String lg = f.optString("login");
+                LinearLayout rqRow = new LinearLayout(this);
+                rqRow.setOrientation(LinearLayout.HORIZONTAL);
+                rqRow.setGravity(Gravity.CENTER_VERTICAL);
+                rqRow.addView(text(f.optString("name", lg), 13, C_MUTED, false), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                for (final String act : new String[]{"friend_accept", "friend_decline"}) {
+                    TextView b = text(t("friend_accept".equals(act) ? "fr_acc" : "fr_dec"), 12, "friend_accept".equals(act) ? C_GOLD : C_MUTED, true);
+                    b.setPadding(dp(10), dp(6), dp(4), dp(6));
+                    b.setOnClickListener(new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            friendAct(act, lg);
+                        }
+                    });
+                    rqRow.addView(b);
+                }
+                card.addView(rqRow);
+            }
+        }
+        TextView fadd = text(t("fr_add"), 13, C_GOLD, true);
+        fadd.setPadding(0, dp(8), 0, dp(2));
+        fadd.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showAddFriend();
+            }
+        });
+        card.addView(fadd);
         LinearLayout foot = new LinearLayout(this);
         foot.setOrientation(LinearLayout.HORIZONTAL);
         foot.setGravity(Gravity.CENTER_VERTICAL);

@@ -28,6 +28,7 @@
 #include "vgui_parser.h"
 #include "draw_util.h"
 #include "com_weapons.h"
+bool BT_IsBlockedName( const char *name );
 #include "utlstring.h"
 #include "strl.h"
 //#include "vgui_TeamFortressViewport.h"
@@ -292,6 +293,14 @@ int CHudSayText :: MsgFunc_SayText( const char *pszName, int iSize, void *pbuf )
 	bool allowDead, replaceFirstArgToName;
 
 	client_index = reader.ReadByte();
+
+	// X CLIENT: bloklangan o'yinchining chat yozuvlari ko'rinmaydi (bt_block menyusi)
+	if( client_index > 0 && client_index <= MAX_PLAYERS )
+	{
+		GetPlayerInfo( client_index, &g_PlayerInfoList[client_index] );
+		if( BT_IsBlockedName( g_PlayerInfoList[client_index].name ))
+			return 1;
+	}
 
 	// find all arguments
 	fmt = reader.ReadString();

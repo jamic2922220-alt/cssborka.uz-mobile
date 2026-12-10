@@ -73,11 +73,64 @@ public class UpdCheckReceiver extends BroadcastReceiver {
                     int b = new JSONObject(bo.toString("UTF-8")).optInt("apk_build", 0);
                     if (b > myBuild(ctx)) notifyNew(ctx, b);
                 } catch (Exception ignored) {
+                }
+                try {
+                    checkBusy(ctx);
+                } catch (Exception ignored) {
                 } finally {
                     pr.finish();
                 }
             }
         }).start();
+    }
+
+    static final String CH_SRV = "xc_srv";
+    private static final String MAIN_SRV = "212.47.58.89:27015";
+
+    /** Kechqurun (17:00-23:00) asosiy serverda 15+ o'yinchi bo'lsa - kuniga ko'pi bilan bitta xabar.
+     *  Ilova oxirgi 6 soatda ochilgan bo'lsa yoki o'yinchi sozlamalarda o'chirgan bo'lsa - yuborilmaydi. */
+    static void checkBusy(Context ctx) throws Exception {
+        SharedPreferences p = ctx.getSharedPreferences("boosttop", Context.MODE_PRIVATE);
+        if (!p.getBoolean("nsrv", true)) return;
+        java.util.Calendar cal = java.util.Calendar.getInstance();
+        int h = cal.get(java.util.Calendar.HOUR_OF_DAY);
+        if (h < 17 || h >= 23) return;
+        String day = cal.get(java.util.Calendar.YEAR) + "-" + cal.get(java.util.Calendar.DAY_OF_YEAR);
+        if (day.equals(p.getString("srv_notified", ""))) return;
+        if (System.currentTimeMillis() - p.getLong("last_open", 0) < 6 * 3600 * 1000L) return;
+        HttpURLConnection c = (HttpURLConnection) new URL("https://mmb.boost-top.com/srvq.php?ip=" + MAIN_SRV).openConnection();
+        c.setConnectTimeout(10000);
+        c.setReadTimeout(10000);
+        InputStream in = c.getInputStream();
+        ByteArrayOutputStream bo = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int k;
+        while ((k = in.read(buf)) > 0) bo.write(buf, 0, k);
+        in.close();
+        c.disconnect();
+        JSONObject j = new JSONObject(bo.toString("UTF-8"));
+        int pl = j.optInt("pl", 0) - j.optInt("bots", 0);
+        if (!j.optBoolean("ok") || pl < 15) return;
+        String map = j.optString("map", "");
+        String lang = p.getString("lang", "uz");
+        String title = "ru".equals(lang) ? "На сервере " + pl + " игроков!" : "en".equals(lang) ? pl + " players on the server!" : "Serverda " + pl + " kishi o'ynayapti!";
+        String text = ("ru".equals(lang) ? "Карта " + map + " - заходи!" : "en".equals(lang) ? "Map " + map + " - join now!" : "Xarita " + map + " - qo'shiling!");
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        Intent open = new Intent(ctx, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? 0x04000000 : 0);
+        PendingIntent pi = PendingIntent.getActivity(ctx, 3, open, fl);
+        Notification.Builder nb;
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel ch = new NotificationChannel(CH_SRV, "Server faolligi", NotificationManager.IMPORTANCE_DEFAULT);
+            nm.createNotificationChannel(ch);
+            nb = new Notification.Builder(ctx, CH_SRV);
+        } else {
+            nb = new Notification.Builder(ctx);
+        }
+        nb.setSmallIcon(ctx.getApplicationInfo().icon).setContentTitle(title).setContentText(text).setContentIntent(pi).setAutoCancel(true);
+        nm.notify(1003, nb.build());
+        p.edit().putString("srv_notified", day).apply();
     }
 
     static void notifyNew(Context ctx, int build) {
