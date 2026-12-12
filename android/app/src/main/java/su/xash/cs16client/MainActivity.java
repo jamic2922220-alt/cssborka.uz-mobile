@@ -1767,6 +1767,7 @@ public class MainActivity extends Activity {
                         sendProb("mob_crash", dev, "java " + phoneInfo() + " " + jc);
                     }
                     sendGameReports(p);
+                    sendScreenDiag(p, dev);
                     String tail = logTail();
                     if (Build.VERSION.SDK_INT >= 30) {
                         android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
@@ -1964,6 +1965,41 @@ public class MainActivity extends Activity {
     }
 
     /** engine.log ning oxirgi 3 ta mazmunli qatori (yiqilish oldidan nima bo'lgan). */
+    /** Ekran diagnostikasi (har buildda bir marta): telefon ekrani, o'yin oynasi, kamera teshigi va dvijok o'lchami -
+     *  o'yin ekrandan chiqib kesilayotganini aniq ko'rish uchun (XashActivity xc_scr.txt + engine.log) */
+    private void sendScreenDiag(SharedPreferences p, String dev) {
+        try {
+            File sf = new File(getFilesDir(), "xc_scr.txt");
+            if (!sf.exists() || p.getInt("scr_sent", 0) == myBuild()) return;
+            byte[] b = new byte[(int) Math.min(2000, sf.length())];
+            java.io.FileInputStream in = new java.io.FileInputStream(sf);
+            int n = in.read(b);
+            in.close();
+            StringBuilder sb = new StringBuilder("scr ").append(new String(b, 0, Math.max(0, n), "UTF-8").trim());
+            File log = new File(baseDir(), "engine.log");
+            if (log.exists()) {
+                java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(new java.io.FileInputStream(log), "UTF-8"));
+                String line;
+                int got = 0;
+                while ((line = br.readLine()) != null && got < 8) {
+                    if (line.contains("Window size") || line.contains("Setting video mode") || line.contains("X CLIENT: video")
+                            || line.contains("display mode") || line.contains("Window mode") || line.contains("r_scene_scale")) {
+                        String t = line.trim();
+                        sb.append(" | ").append(t.length() > 100 ? t.substring(0, 100) : t);
+                        got++;
+                    }
+                }
+                br.close();
+            }
+            android.util.DisplayMetrics dm = new android.util.DisplayMetrics();
+            getWindowManager().getDefaultDisplay().getRealMetrics(dm);
+            sb.append(" | dpi=").append(dm.densityDpi).append(" hud_scale=").append(hudScale());
+            sendProb("mob_join", dev, sb.toString() + " " + phoneInfo());
+            p.edit().putInt("scr_sent", myBuild()).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
     private String logTail() {
         try {
             File log = new File(baseDir(), "engine.log");

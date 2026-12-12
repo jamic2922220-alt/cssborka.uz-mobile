@@ -172,7 +172,7 @@ jobs:
                '\tVID_GetWindowSizeInPixels( host.hWnd, sw.renderer, &render_w, &render_h );\n'
                '#if XASH_ANDROID\n\t{\n\t\tint xw, xh;\n'
                '\t\tif( Android_GetSurfaceSize( &xw, &xh ) && ( xw != render_w || xh != render_h ))\n\t\t{\n'
-               '\t\t\tCon_Reportf( "X CLIENT: video %dx%d -> surface %dx%d\\n", render_w, render_h, xw, xh );\n'
+               '\t\t\tCon_Printf( "X CLIENT: video %dx%d -> surface %dx%d\\n", render_w, render_h, xw, xh );\n'
                '\t\t\twidth = render_w = xw;\n\t\t\theight = render_h = xh;\n\t\t}\n\t}\n#endif\n'
                '\tVID_SetDisplayTransform( &render_w, &render_h );\n\tR_SaveVideoMode( width, height, render_w, render_h, maximized );\n')
           open(p, 'w', encoding='utf-8').write(s)
@@ -629,10 +629,69 @@ jobs:
           		}
           		return new int[] { 0, 0 };
           	}
+          	// X CLIENT: o'yin oynasi (SDL surface) telefon ekranidan tashqariga chiqmasin + diagnostika (xc_scr.txt -> saytga)
+          	private boolean xcFitOn;
+          	private void xcFitInit() {
+          		if (xcFitOn || mSurface == null) return;
+          		xcFitOn = true;
+          		final android.view.View root = getWindow().getDecorView();
+          		root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> root.post(this::xcFit));
+          		root.post(this::xcFit);
+          	}
+          	private void xcFit() {
+          		try {
+          			android.view.View s = mSurface;
+          			if (s == null || s.getWidth() <= 0) return;
+          			android.view.View root = getWindow().getDecorView();
+          			android.util.DisplayMetrics dm = new android.util.DisplayMetrics();
+          			getWindowManager().getDefaultDisplay().getRealMetrics(dm);
+          			android.graphics.Rect vis = new android.graphics.Rect();
+          			root.getWindowVisibleDisplayFrame(vis);
+          			int[] sl = new int[2], rl = new int[2];
+          			s.getLocationOnScreen(sl);
+          			root.getLocationOnScreen(rl);
+          			int sw = s.getWidth(), sh = s.getHeight();
+          			StringBuilder i = new StringBuilder();
+          			i.append("disp=").append(dm.widthPixels).append('x').append(dm.heightPixels)
+          			 .append(" root=").append(rl[0]).append(',').append(rl[1]).append(' ').append(root.getWidth()).append('x').append(root.getHeight())
+          			 .append(" surf=").append(sl[0]).append(',').append(sl[1]).append(' ').append(sw).append('x').append(sh)
+          			 .append(" vis=").append(vis.left).append(',').append(vis.top).append(',').append(vis.right).append(',').append(vis.bottom);
+          			if (Build.VERSION.SDK_INT >= 28) {
+          				i.append(" cmode=").append(getWindow().getAttributes().layoutInDisplayCutoutMode);
+          				android.view.WindowInsets wi = root.getRootWindowInsets();
+          				if (wi != null && wi.getDisplayCutout() != null) {
+          					android.view.DisplayCutout c = wi.getDisplayCutout();
+          					i.append(" cut=").append(c.getSafeInsetLeft()).append(',').append(c.getSafeInsetTop()).append(',').append(c.getSafeInsetRight()).append(',').append(c.getSafeInsetBottom());
+          				}
+          			}
+          			// surface ekrandan chiqib ketgan bo'lsa - ekran ichiga siqamiz (dvijok o'lchamni getSurfaceSize dan oladi)
+          			int L = Math.max(0, sl[0]), T = Math.max(0, sl[1]);
+          			int R = Math.min(dm.widthPixels, sl[0] + sw), B = Math.min(dm.heightPixels, sl[1] + sh);
+          			boolean out = (L - sl[0]) + (T - sl[1]) + (sl[0] + sw - R) + (sl[1] + sh - B) > 2 && R - L >= 320 && B - T >= 200;
+          			if (out && s.getParent() instanceof android.view.View) {
+          				int[] pl = new int[2];
+          				((android.view.View) s.getParent()).getLocationOnScreen(pl);
+          				android.view.ViewGroup.LayoutParams lp = s.getLayoutParams();
+          				lp.width = R - L;
+          				lp.height = B - T;
+          				if (lp instanceof android.view.ViewGroup.MarginLayoutParams) {
+          					((android.view.ViewGroup.MarginLayoutParams) lp).leftMargin = L - pl[0];
+          					((android.view.ViewGroup.MarginLayoutParams) lp).topMargin = T - pl[1];
+          				}
+          				s.setLayoutParams(lp);
+          				i.append(" FIT=").append(L).append(',').append(T).append(' ').append(R - L).append('x').append(B - T);
+          			}
+          			java.io.FileOutputStream fo = new java.io.FileOutputStream(new java.io.File(getFilesDir(), "xc_scr.txt"));
+          			fo.write(i.toString().getBytes("UTF-8"));
+          			fo.close();
+          		} catch (Throwable ignored) {
+          		}
+          	}
           	private android.net.wifi.WifiManager.WifiLock xcWifi;
           	@Override
           	protected void onResume() {
           		super.onResume();
+          		xcFitInit();
           		try {
           			if (xcWifi == null) {
           				android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
