@@ -177,6 +177,20 @@ jobs:
                '\tVID_SetDisplayTransform( &render_w, &render_h );\n\tR_SaveVideoMode( width, height, render_w, render_h, maximized );\n')
           open(p, 'w', encoding='utf-8').write(s)
           print('surface size patched')
+          # X CLIENT: tugmalar ekranning o'rtasida - kamera teshigi bir tomonda bo'lsa ham ikkala chetdan bir xil
+          # (oldin faqat teshik tomonidan surilardi: hamma tugma o'ngga siljib, o'ng chetga - egri ekran chetiga - tiqilardi)
+          p = 'engine/client/input/in_touch.c'
+          s = open(p, encoding='utf-8').read()
+          must('\ttouch.view_x = refState.width * insets[0];\n\ttouch.view_y = refState.height * insets[1];\n'
+               '\ttouch.view_width = Q_max( 1, refState.width * ( 1 - insets[0] - insets[2] ));\n'
+               '\ttouch.view_height = Q_max( 1, refState.height * ( 1 - insets[1] - insets[3] ));\n',
+               '\tfloat xc_sx = Q_max( insets[0], insets[2] );\n\tfloat xc_sy = Q_max( insets[1], insets[3] );\n'
+               '\tif( touch_safearea.value && xc_sx < 0.025f )\n\t\txc_sx = 0.025f;\n'
+               '\ttouch.view_x = refState.width * xc_sx;\n\ttouch.view_y = refState.height * xc_sy;\n'
+               '\ttouch.view_width = Q_max( 1, refState.width * ( 1 - 2 * xc_sx ));\n'
+               '\ttouch.view_height = Q_max( 1, refState.height * ( 1 - 2 * xc_sy ));\n')
+          open(p, 'w', encoding='utf-8').write(s)
+          print('touch centered')
           PY
       - name: Patch touch + avto qayta ulanish
         run: |
