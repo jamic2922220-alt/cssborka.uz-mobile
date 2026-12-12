@@ -139,6 +139,44 @@ jobs:
                '\t\tclgame.scrInfo.iWidth = xc_rw;\n\t\tclgame.scrInfo.iHeight = refState.height;\n\t\tClearBits')
           open(p, 'w', encoding='utf-8').write(s)
           print('HUD safezone patched')
+          # X CLIENT: o'yin rasmi ekrandan keng chizilmasin. Dvijok to'liq ekranda telefonning "eng yaqin ekran rejimi"ni
+          # oladi (masalan 2400x1080), lekin ilova oynasi (kamera teshigi / tugmalar paneli sababli) torroq bo'lishi mumkin -
+          # shunda o'ng tomoni (HUD, tugmalar, kill feed) ekrandan chiqib kesilardi. Endi o'lcham doim haqiqiy oyna (surface) dan
+          p = 'engine/platform/android/android.c'
+          s = open(p, encoding='utf-8').read()
+          must('\tjmethodID getWindowInsets;\n', '\tjmethodID getWindowInsets;\n\tjmethodID getSurfaceSize;\n')
+          must('\tjni.getWindowInsets = (*jni.env)->GetMethodID( jni.env, jni.actcls, "getWindowInsets", "()[F" );\n',
+               '\tjni.getWindowInsets = (*jni.env)->GetMethodID( jni.env, jni.actcls, "getWindowInsets", "()[F" );\n'
+               '\tjni.getSurfaceSize = (*jni.env)->GetMethodID( jni.env, jni.actcls, "getSurfaceSize", "()[I" );\n'
+               '\tif( !jni.getSurfaceSize )\n\t\t(*jni.env)->ExceptionClear( jni.env );\n')
+          must('void Android_GetWindowInsets( float insets[4] )\n{',
+               'int Android_GetSurfaceSize( int *w, int *h )\n{\n'
+               '\tif( !jni.env || !jni.getSurfaceSize )\n\t\treturn 0;\n'
+               '\tjintArray r = (*jni.env)->CallObjectMethod( jni.env, jni.activity, jni.getSurfaceSize );\n'
+               '\tif( (*jni.env)->ExceptionCheck( jni.env ))\n\t{\n\t\t(*jni.env)->ExceptionClear( jni.env );\n\t\treturn 0;\n\t}\n'
+               '\tif( !r )\n\t\treturn 0;\n'
+               '\tjint v[2] = { 0, 0 };\n'
+               '\t(*jni.env)->GetIntArrayRegion( jni.env, r, 0, 2, v );\n'
+               '\t(*jni.env)->DeleteLocalRef( jni.env, r );\n'
+               '\tif( v[0] < 320 || v[1] < 200 )\n\t\treturn 0;\n'
+               '\t*w = v[0];\n\t*h = v[1];\n\treturn 1;\n}\n\n'
+               'void Android_GetWindowInsets( float insets[4] )\n{')
+          open(p, 'w', encoding='utf-8').write(s)
+          p = 'engine/platform/platform.h'
+          s = open(p, encoding='utf-8').read()
+          must('void Android_GetWindowInsets( float insets[4] );\n', 'void Android_GetWindowInsets( float insets[4] );\nint Android_GetSurfaceSize( int *w, int *h );\n')
+          open(p, 'w', encoding='utf-8').write(s)
+          p = 'engine/platform/sdl2/vid_sdl2.c'
+          s = open(p, encoding='utf-8').read()
+          must('\tVID_GetWindowSizeInPixels( host.hWnd, sw.renderer, &render_w, &render_h );\n\tVID_SetDisplayTransform( &render_w, &render_h );\n\tR_SaveVideoMode( width, height, render_w, render_h, maximized );\n',
+               '\tVID_GetWindowSizeInPixels( host.hWnd, sw.renderer, &render_w, &render_h );\n'
+               '#if XASH_ANDROID\n\t{\n\t\tint xw, xh;\n'
+               '\t\tif( Android_GetSurfaceSize( &xw, &xh ) && ( xw != render_w || xh != render_h ))\n\t\t{\n'
+               '\t\t\tCon_Reportf( "X CLIENT: video %dx%d -> surface %dx%d\\n", render_w, render_h, xw, xh );\n'
+               '\t\t\twidth = render_w = xw;\n\t\t\theight = render_h = xh;\n\t\t}\n\t}\n#endif\n'
+               '\tVID_SetDisplayTransform( &render_w, &render_h );\n\tR_SaveVideoMode( width, height, render_w, render_h, maximized );\n')
+          open(p, 'w', encoding='utf-8').write(s)
+          print('surface size patched')
           PY
       - name: Patch touch + avto qayta ulanish
         run: |
@@ -582,6 +620,15 @@ jobs:
           k = 'public class XashActivity extends SDLActivity {'
           assert k in s, k
           s = s.replace(k, k + """
+          	// X CLIENT: dvijok o'yin rasmini aynan shu (haqiqiy oyna) o'lchamda chizadi - ekrandan chiqib kesilmaydi
+          	private int[] getSurfaceSize() {
+          		try {
+          			android.view.View v = mSurface;
+          			if (v != null) return new int[] { v.getWidth(), v.getHeight() };
+          		} catch (Throwable ignored) {
+          		}
+          		return new int[] { 0, 0 };
+          	}
           	private android.net.wifi.WifiManager.WifiLock xcWifi;
           	@Override
           	protected void onResume() {
