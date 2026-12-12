@@ -25,12 +25,41 @@
 #include "triangleapi.h"
 #include <string.h>
 #include <stdio.h>
+#include <ctype.h>
 #include "draw_util.h"
 #include "build.h"
 
 #if XASH_WIN32 == 1 || XASH_PSVITA == 1
 #define strcasestr strstr
 #endif
+
+// X CLIENT: server MOTD ichida HTML bo'lsa (<html>, <body>, <meta>, havola...) uni oddiy matn qilib chiqarmaymiz -
+// aks holda ekranga "<html style=...>" kabi xom yozuvlar chiqadi
+static bool XC_FindNoCase( const char *s, const char *sub )
+{
+	for( ; *s; s++ )
+	{
+		int i = 0;
+		while( sub[i] && s[i] && tolower( (unsigned char)s[i] ) == sub[i] )
+			i++;
+		if( !sub[i] )
+			return true;
+	}
+	return false;
+}
+
+static bool XC_IsHtmlMotd( const char *s )
+{
+	static const char *tags[] = { "<!doctype", "<html", "<head", "<body", "<meta", "<style", "<script", "<iframe",
+		"<div", "<table", "<span", "<center", "<font", "<img", "<br", "<p>", "<p ", "<a ", "<link", "<title" };
+	for( size_t i = 0; i < sizeof( tags ) / sizeof( tags[0] ); i++ )
+		if( XC_FindNoCase( s, tags[i] ))
+			return true;
+	while( *s == ' ' || *s == '\t' || *s == '\r' || *s == '\n' )
+		s++;
+	// faqat havola (MOTD sayt manzili)
+	return !strncmp( s, "https://", 8 ) || !strncmp( s, "http://", 7 );
+}
 
 int CHudMOTD :: Init( void )
 {
@@ -146,7 +175,7 @@ int CHudMOTD :: MsgFunc_MOTD( const char *pszName, int iSize, void *pbuf )
 	m_szMOTD.Append( reader.ReadString() );
 
 	// we still don't support html tags in motd :(
-	if( strcasestr( m_szMOTD.String(), "<!DOCTYPE HTML>" ) )
+	if( XC_IsHtmlMotd( m_szMOTD.String() ))
 	{
 		Reset();
 		ignoreThisMotd = true;

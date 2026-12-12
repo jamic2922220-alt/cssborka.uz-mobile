@@ -315,11 +315,16 @@ int CHudSayText :: MsgFunc_SayText( const char *pszName, int iSize, void *pbuf )
 	}
 
 	// see if argv[0] is translatable
-	if( fmt[0] == '#' )
+	// X CLIENT: ba'zi server plaginlari kalit oldiga rang belgisi qo'yadi ("\x01#Spec_PlayerItem") -
+	// u holda chatga matn o'rniga "#Spec_PlayerItem" chiqardi
+	const char *fkey = fmt.Get();
+	while( *fkey >= 1 && *fkey <= 4 )
+		fkey++;
+	if( fkey[0] == '#' )
 	{
 		for( int i = 0; i < sizeof( sayTextFmt ) / sizeof( sayTextFmt[0] ); i++ )
 		{
-			if( !strcmp( fmt, sayTextFmt[i].key ))
+			if( !strcmp( fkey, sayTextFmt[i].key ))
 			{
 				fmt_tran = (char*)sayTextFmt[i].value;
 				allowDead = sayTextFmt[i].allowDead;

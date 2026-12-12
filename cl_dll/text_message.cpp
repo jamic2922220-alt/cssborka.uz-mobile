@@ -188,6 +188,9 @@ int CHudTextMessage::MsgFunc_TextMsg( const char *pszName, int iSize, void *pbuf
 
 	static char szBuf[6][MAX_TEXTMSG_STRING];
 	char *msg_text = LookupString( reader.ReadString(), &msg_dest );
+	// X CLIENT: titles.txt da yo'q "#Spec_PlayerItem" - plaginlar rangli chat uchun ishlatadi, matn 1-argumentda
+	if( !strcmp( msg_text, "#Spec_PlayerItem" ))
+		msg_text = (char *)"%s1";
 	msg_text = strncpy( szBuf[0], msg_text, MAX_TEXTMSG_STRING );
 	szBuf[0][MAX_TEXTMSG_STRING - 1] = 0;
 
