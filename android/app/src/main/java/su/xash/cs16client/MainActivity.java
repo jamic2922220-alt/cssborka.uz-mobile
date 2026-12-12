@@ -688,6 +688,7 @@ public class MainActivity extends Activity {
             addHist(ip);
             argv += " +connect " + ip;
             sendStat("connect", ip);
+            prefs().edit().putString("join_ip", ip).putLong("join_t", System.currentTimeMillis()).apply();
         }
         startPresence(ip);
         // orqada ochiq qolgan o'yin bo'lsa - yopamiz, aks holda Android o'shani oldinga chiqaradi va "+connect" bajarilmaydi
@@ -1803,6 +1804,16 @@ public class MainActivity extends Activity {
                         p.edit().putLong("log_t", log.lastModified()).apply();
                         String txt = new String(readAll(log), "UTF-8");
                         int i = txt.lastIndexOf("Connecting to ");
+                        // serverga bosildi, lekin dvijok umuman ulanishga urinmadi (menyuda qoldi) - jurnal oxirini yuboramiz
+                        String jip = p.getString("join_ip", "");
+                        if (i < 0 && jip.length() > 0 && log.lastModified() >= p.getLong("join_t", 0)) {
+                            String[] ls = txt.split("\n");
+                            StringBuilder jtail = new StringBuilder();
+                            for (int q = Math.max(0, ls.length - 6); q < ls.length; q++)
+                                if (ls[q].trim().length() > 0) jtail.append(ls[q].trim().length() > 90 ? ls[q].trim().substring(0, 90) : ls[q].trim()).append(" | ");
+                            sendProb("mob_join", dev, "noconn ip=" + jip + " lines=" + ls.length + " last=" + jtail + phoneInfo());
+                        }
+                        p.edit().remove("join_ip").apply();
                         if (i >= 0 && txt.indexOf("BT: in game", i) < 0) {
                             String after = txt.substring(i);
                             String ip = after.substring(14, Math.min(after.length(), 60)).split("[.]{3}|\\s")[0];
