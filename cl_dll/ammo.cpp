@@ -1530,7 +1530,7 @@ void CHudAmmo::DrawCrosshair( int weaponId )
 	wrect_t outer;
 
 	/* calculate the coordinates */
-	center_x = ( ScreenWidth / 2 ) * gHUD.m_flScale;
+	center_x = ( ScreenWidth / 2 ) * gHUD.m_flScale + gHUD.m_flOfsX;   // X CLIENT: HUD chegarasi bilan ham ekran o'rtasida
 	center_y = ( ScreenHeight / 2 ) * gHUD.m_flScale;
 
 	gap = ScaleForRes( GetCrosshairGap( weaponId ), ScreenHeight * gHUD.m_flScale );

@@ -964,7 +964,7 @@ public class MainActivity extends Activity {
     }
 
     // HUD ekran chetidan har ikki yonda 3% ichkarida: yumaloq burchak va kamera o'yig'i ostida yozuvlar kesilmaydi
-    private static final float HUD_SAFE = 0.03f;
+    private static final float HUD_SAFE = 0.04f;
 
     private int hudScale() {
         try {

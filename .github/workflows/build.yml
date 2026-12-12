@@ -103,13 +103,14 @@ jobs:
           p = 'engine/client/cl_main.c'
           s = open(p, encoding='utf-8').read()
           must('CVAR_DEFINE_AUTO( hud_scale_minimal_width,',
-               'CVAR_DEFINE_AUTO( hud_safezone, "0", FCVAR_ARCHIVE|FCVAR_LATCH, "hud side margin (fraction of screen width)" );\nCVAR_DEFINE_AUTO( hud_scale_minimal_width,')
+               'CVAR_DEFINE_AUTO( hud_safezone, "0", FCVAR_ARCHIVE|FCVAR_LATCH, "hud side margin (fraction of screen width)" );\n'
+               'CVAR_DEFINE_AUTO( xc_hudofs, "0", 0, "effective hud side margin in pixels (read by client)" );\nCVAR_DEFINE_AUTO( hud_scale_minimal_width,')
           must('\tCvar_RegisterVariable( &hud_scale_minimal_width );',
-               '\tCvar_RegisterVariable( &hud_scale_minimal_width );\n\tCvar_RegisterVariable( &hud_safezone );')
+               '\tCvar_RegisterVariable( &hud_scale_minimal_width );\n\tCvar_RegisterVariable( &hud_safezone );\n\tCvar_RegisterVariable( &xc_hudofs );')
           open(p, 'w', encoding='utf-8').write(s)
           p = 'engine/client/client.h'
           s = open(p, encoding='utf-8').read()
-          must('extern convar_t hud_scale_minimal_width;', 'extern convar_t hud_scale_minimal_width;\nextern convar_t hud_safezone;')
+          must('extern convar_t hud_scale_minimal_width;', 'extern convar_t hud_scale_minimal_width;\nextern convar_t hud_safezone;\nextern convar_t xc_hudofs;')
           open(p, 'w', encoding='utf-8').write(s)
           p = 'engine/client/dll_int/cl_game.c'
           s = open(p, encoding='utf-8').read()
@@ -126,7 +127,10 @@ jobs:
                '\txscale = (float)clgame.scrInfo.iWidth / ( refState.width - 2.0f * xc_hud_ofs );\n\tyscale = (float)clgame.scrInfo.iHeight / refState.height;\n\n\tx = ( x - xc_hud_ofs ) * xscale;\n')
           must('\tif( hud_scale.value >= 320.0f && hud_scale.value >= hud_scale_minimal_width.value )\n\t{\n\t\tscale_factor = refState.width / hud_scale.value;',
                '\tfloat xc_m = bound( 0.0f, hud_safezone.value, 0.08f );\n'
+               '\tfloat xc_in = Q_max( host.window_insets[0], host.window_insets[2] );\n'
+               '\tif( xc_in > 0.0f && xc_in + 0.012f > xc_m )\n\t\txc_m = Q_min( xc_in + 0.012f, 0.10f );\n'
                '\txc_hud_ofs = (float)(int)( refState.width * xc_m );\n'
+               '\tif( xc_hudofs.value != xc_hud_ofs )\n\t\tCvar_DirectSetValue( &xc_hudofs, xc_hud_ofs );\n'
                '\tconst float xc_rw = refState.width - 2.0f * xc_hud_ofs;\n\n'
                '\tif( hud_scale.value >= 320.0f && hud_scale.value >= hud_scale_minimal_width.value )\n\t{\n\t\tscale_factor = xc_rw / hud_scale.value;')
           must('\t\tfloat scaled_width = (float)refState.width / scale_factor;', '\t\tfloat scaled_width = xc_rw / scale_factor;')

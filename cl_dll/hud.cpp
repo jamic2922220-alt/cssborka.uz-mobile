@@ -475,6 +475,9 @@ void CHud :: VidInit( void )
 		if( m < 0.0f ) m = 0.0f;
 		if( m > 0.08f ) m = 0.08f;
 		m_flOfsX = (float)(int)( TrueWidth * m );
+		// dvijok kamera teshigi / yumaloq burchakni ham hisobga olib aniq chegarani beradi (piksel) - bir xil bo'lsin
+		float eo = CVAR_GET_FLOAT( "xc_hudofs" );
+		if( eo > 0.0f && eo < TrueWidth * 0.2f ) m_flOfsX = eo;
 	}
 	m_flScale = ( (float)TrueWidth - 2.0f * m_flOfsX ) / (float)ScreenWidth;
 
