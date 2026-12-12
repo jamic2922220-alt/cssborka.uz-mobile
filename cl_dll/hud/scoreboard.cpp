@@ -164,7 +164,9 @@ bool CHudScoreboard :: ShouldDrawScoreboard() const
 }
 
 // Y positions
-#define ROW_GAP  15
+// X CLIENT: qator oralig'i o'yinchilar soniga qarab (to'la serverda jadval pastdan kesilib qolmaydi)
+static float g_flRowGap = 15.0f;
+#define ROW_GAP  g_flRowGap
 
 int CHudScoreboard :: Draw( float flTime )
 {
@@ -191,6 +193,36 @@ int CHudScoreboard :: DrawScoreboard( float fTime )
 {
 	GetAllPlayersInfo();
 	char ServerName[90];
+
+	// X CLIENT: hamma qatorlar sig'adimi? Sig'masa - jadval ekran bo'yicha cho'ziladi, keyin qatorlar zichlashadi
+	int nPlayers = 0, nUnassigned = 0;
+	for( int i = 1; i < MAX_PLAYERS; i++ )
+	{
+		if( !g_PlayerInfoList[i].name || !g_PlayerInfoList[i].name[0] )
+			continue;
+		nPlayers++;
+		if( !g_PlayerExtraInfo[i].teamname[0] )
+			nUnassigned++;
+	}
+	float need = 2.8f + ( gHUD.m_Teamplay ? 3 * 1.6f : 0.0f ) + nPlayers + ( nUnassigned ? 4.0f : 0.0f ) + 1.0f;
+	const int saveYStart = ystart, saveYEnd = yend;
+	g_flRowGap = 15.0f;
+	if( need * 15.0f > yend - ystart - 6 )
+	{
+		if( ystart > 12 ) ystart = 12;
+		if( yend < ScreenHeight - 12 ) yend = ScreenHeight - 12;
+		g_flRowGap = ( yend - ystart - 6 ) / need;
+		if( g_flRowGap > 15.0f ) g_flRowGap = 15.0f;
+		if( g_flRowGap < 11.0f ) g_flRowGap = 11.0f;
+		// qatorlar kam bo'lsa jadval keraksiz cho'zilmasin
+		int used = (int)( need * g_flRowGap ) + 10;
+		if( yend - ystart > used )
+		{
+			int cut = ( yend - ystart - used ) / 2;
+			ystart += cut;
+			yend -= cut;
+		}
+	}
 
 //	Packetloss removed on Kelly 'shipping nazi' Bailey's orders
 //	if ( cl_showpacketloss && cl_showpacketloss->value && ( ScreenWidth >= 400 ) )
@@ -259,6 +291,9 @@ int CHudScoreboard :: DrawScoreboard( float fTime )
 		// it's not teamplay,  so just draw a simple player list
 		DrawPlayers( list_slot );
 	}
+
+	ystart = saveYStart;
+	yend = saveYEnd;
 	return 1;
 }
 

@@ -958,6 +958,18 @@ public class MainActivity extends Activity {
         }
     }
 
+    private int hudScale() {
+        try {
+            android.util.DisplayMetrics dm = new android.util.DisplayMetrics();
+            getWindowManager().getDefaultDisplay().getRealMetrics(dm);
+            int w = Math.max(dm.widthPixels, dm.heightPixels), h = Math.min(dm.widthPixels, dm.heightPixels);
+            if (w <= 0 || h <= 0) return 1024;
+            return Math.max(960, Math.min(1400, Math.round(w * 560f / h)));
+        } catch (Throwable e) {
+            return 1024;
+        }
+    }
+
     private void writeSettings() {
         installLoc();
         ensureScopeArcs();
@@ -1041,8 +1053,9 @@ public class MainActivity extends Activity {
                     // dvijok har ochilishda boshlang'ich tugmalarni qayta qo'ymasin (telefon o'yinni yopganda
                     // config.cfg saqlanmay qolib, o'yinchi joylashtirgan tugmalar va ovoz tugmasi o'chib ketardi)
                     {"bt_touch_layout", "5"},
-                    // HUD (TAB jadvali, pul, HP) kompyuterdagi 1024 kenglikdagidek o'lchamda - telefonda mayda bo'lmasin
-                    {"hud_scale", "1024"},
+                    // HUD (TAB jadvali, pul, HP) har qanday telefonga mos: balandlik ~560 nuqta, kenglik ekran nisbatiga qarab
+                    // (20:9 telefonda jadval va yozuvlar pastdan kesilib qolmaydi, 16:9 da avvalgidek)
+                    {"hud_scale", String.valueOf(hudScale())},
                     // tarmoq internet turiga qarab: telefon 101 paket/s yuborsa mobil internetda paketlar navbatda turib qoladi
                     // va ping keskin oshadi. Wi-Fi - o'rtacha, mobil internet (3G/4G) - yengil
                     {"rate", wifiNet() ? "50000" : "25000"},

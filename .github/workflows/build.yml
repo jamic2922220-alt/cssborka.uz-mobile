@@ -87,6 +87,17 @@ jobs:
                '\t// replace default gfx.wad textures by current charset\'s font\n\tif( !success && ( !CRC32_File( &crc, "gfx.wad" ) || crc == 0x49eb9f16 ))')
           open(p, 'w', encoding='utf-8').write(s)
           print('HD HUD font patched')
+          # chat, o'ldirish xabarlari, markazdagi yozuvlar (konsol shrifti) ham 3 barobar aniq: gfx/xc_con0..2.fnt
+          p = 'engine/client/console.c'
+          s = open(p, encoding='utf-8').read()
+          must('\tif( font->valid )\n\t\treturn; // already loaded\n\n\tif( con_oldfont.value )\n',
+               '\tif( font->valid )\n\t\treturn; // already loaded\n\n'
+               '\tif( !con_oldfont.value )\n\t{\n\t\tstring hd;\n'
+               '\t\tQ_snprintf( hd, sizeof( hd ), "gfx/xc_con%i.fnt", fontNumber );\n'
+               '\t\tif( Con_LoadVariableWidthFont( hd, font, scale / 3.0f, &con_fontrender, TF_FONT ))\n\t\t\treturn;\n\t}\n\n'
+               '\tif( con_oldfont.value )\n')
+          open(p, 'w', encoding='utf-8').write(s)
+          print('HD console font patched')
           PY
       - name: Patch touch + avto qayta ulanish
         run: |
