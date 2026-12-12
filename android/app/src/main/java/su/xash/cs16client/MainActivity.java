@@ -211,6 +211,8 @@ public class MainActivity extends Activity {
                 {"gfx_turbo", "Turbo", "Турбо", "Turbo"},
                 {"ping", "Ping va tarmoqni ko'rsatish", "Показывать пинг и сеть", "Show ping and network"},
                 {"nsrv", "Serverda o'yinchilar ko'p bo'lsa xabar berish", "Сообщать, когда на сервере много игроков", "Notify when the server is busy"},
+                {"nwait", "Uzoq kirmasam ovozli eslatma (\"X CLIENT sizni kutmoqda\")", "Голосовое напоминание, если долго не заходил", "Voice reminder when I'm away for a while"},
+                {"nnews", "Yangiliklar chiqsa xabar berish", "Сообщать о новостях", "Notify about news"},
                 {"rep_t", "O'yinchiga shikoyat", "Пожаловаться на игрока", "Report a player"},
                 {"rep_s", "O'yin ichida: 🚫 tugmasi - o'yinchini bloklash (chat va ovozi yashiriladi) yoki shikoyat qilish.",
                         "В игре: кнопка 🚫 - заблокировать игрока (чат и голос скрываются) или пожаловаться.",
@@ -496,6 +498,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        // "kutmoqda" eslatmasi hisobi: ilovaga har kirganda qaytadan boshlanadi
+        prefs().edit().putLong("last_open", System.currentTimeMillis()).putInt("wait_count", 0).apply();
         // 5 marta o'ynagandan keyin - Google'ning rasmiy "baholang" oynasi (Google o'zi qancha tez-tez chiqishini cheklaydi)
         if (prefs().getInt("games", 0) >= 5 && !prefs().getBoolean("review_asked", false)) {
             prefs().edit().putBoolean("review_asked", true).apply();
@@ -958,13 +962,16 @@ public class MainActivity extends Activity {
         }
     }
 
+    // HUD ekran chetidan har ikki yonda 3% ichkarida: yumaloq burchak va kamera o'yig'i ostida yozuvlar kesilmaydi
+    private static final float HUD_SAFE = 0.03f;
+
     private int hudScale() {
         try {
             android.util.DisplayMetrics dm = new android.util.DisplayMetrics();
             getWindowManager().getDefaultDisplay().getRealMetrics(dm);
             int w = Math.max(dm.widthPixels, dm.heightPixels), h = Math.min(dm.widthPixels, dm.heightPixels);
             if (w <= 0 || h <= 0) return 1024;
-            return Math.max(960, Math.min(1400, Math.round(w * 560f / h)));
+            return Math.max(900, Math.min(1400, Math.round(w * (1f - 2f * HUD_SAFE) * 560f / h)));
         } catch (Throwable e) {
             return 1024;
         }
@@ -1056,6 +1063,9 @@ public class MainActivity extends Activity {
                     // HUD (TAB jadvali, pul, HP) har qanday telefonga mos: balandlik ~560 nuqta, kenglik ekran nisbatiga qarab
                     // (20:9 telefonda jadval va yozuvlar pastdan kesilib qolmaydi, 16:9 da avvalgidek)
                     {"hud_scale", String.valueOf(hudScale())},
+                    {"hud_safezone", String.format(Locale.US, "%.3f", HUD_SAFE)},
+                    // chap yuqoridagi juda mayda konsol yozuvlari (server plaginlarining takror xabarlari) ekranni to'ldirmasin
+                    {"con_notifytime", "0"},
                     // tarmoq internet turiga qarab: telefon 101 paket/s yuborsa mobil internetda paketlar navbatda turib qoladi
                     // va ping keskin oshadi. Wi-Fi - o'rtacha, mobil internet (3G/4G) - yengil
                     {"rate", wifiNet() ? "50000" : "25000"},
@@ -1440,6 +1450,16 @@ public class MainActivity extends Activity {
         nsrvCb.setTextColor(C_TEXT);
         nsrvCb.setChecked(p.getBoolean("nsrv", true));
         box.addView(nsrvCb);
+        final CheckBox nwaitCb = new CheckBox(this);
+        nwaitCb.setText(t("nwait"));
+        nwaitCb.setTextColor(C_TEXT);
+        nwaitCb.setChecked(p.getBoolean("nwait", true));
+        box.addView(nwaitCb);
+        final CheckBox nnewsCb = new CheckBox(this);
+        nnewsCb.setText(t("nnews"));
+        nnewsCb.setTextColor(C_TEXT);
+        nnewsCb.setChecked(p.getBoolean("nnews", true));
+        box.addView(nnewsCb);
 
         // o'yinchiga shikoyat (Google Play: foydalanuvchilar yozadigan chat bo'lgani uchun shikoyat va bloklash bo'lishi shart)
         TextView rt = text(t("rep_t"), 14, C_GOLD, true);
@@ -1467,6 +1487,7 @@ public class MainActivity extends Activity {
                         p.edit().putString("nick", nickEd.getText().toString().trim())
                                 .putString("gfx", selGfx[0]).putBoolean("fps", fpsCb.isChecked())
                                 .putBoolean("ping", pingCb.isChecked()).putBoolean("nsrv", nsrvCb.isChecked())
+                                .putBoolean("nwait", nwaitCb.isChecked()).putBoolean("nnews", nnewsCb.isChecked())
                                 .putInt("memlow", "low".equals(selGfx[0]) || "turbo".equals(selGfx[0]) ? p.getInt("memlow", 0) : 0)   // o'yinchi grafikani o'zi oshirsa - xotira rejimi bekor
                                 .putString("lang", selLang[0]).putFloat("sens", selSens[0])
                                 .putString("xsize", selSize[0]).putInt("xcolor", selColor[0])

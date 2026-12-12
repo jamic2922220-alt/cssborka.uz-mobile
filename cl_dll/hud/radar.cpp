@@ -415,9 +415,9 @@ inline void CHudRadar::DrawColoredTexture( int x, int y, int size, byte r, byte 
 	// gEngfuncs.pTriAPI->Begin( TRI_QUADS );
 
 	gEngfuncs.pTriAPI->Color4ub( r, g, b, a );
-	DrawUtils::Draw2DQuad( (iMaxRadius + x - size * 2) * gHUD.m_flScale,
+	DrawUtils::Draw2DQuad( (iMaxRadius + x - size * 2) * gHUD.m_flScale + gHUD.m_flOfsX,
 						   (iMaxRadius + y - size * 2) * gHUD.m_flScale,
-						   (iMaxRadius + x + size * 2) * gHUD.m_flScale,
+						   (iMaxRadius + x + size * 2) * gHUD.m_flScale + gHUD.m_flOfsX,
 						   (iMaxRadius + y + size * 2) * gHUD.m_flScale);
 	
 	// gEngfuncs.pTriAPI->End();

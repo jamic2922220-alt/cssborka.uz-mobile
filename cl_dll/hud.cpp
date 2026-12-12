@@ -469,7 +469,14 @@ void CHud :: VidInit( void )
 	
 	m_hsprLogo = 0;
 
-	m_flScale = (float)TrueWidth / (float)ScreenWidth;
+	// X CLIENT: dvijokdagi hud_safezone bilan bir xil hisob (HUD ekran chetidan ichkarida)
+	{
+		float m = CVAR_GET_FLOAT( "hud_safezone" );
+		if( m < 0.0f ) m = 0.0f;
+		if( m > 0.08f ) m = 0.08f;
+		m_flOfsX = (float)(int)( TrueWidth * m );
+	}
+	m_flScale = ( (float)TrueWidth - 2.0f * m_flOfsX ) / (float)ScreenWidth;
 
 	m_iRes = 640;
 

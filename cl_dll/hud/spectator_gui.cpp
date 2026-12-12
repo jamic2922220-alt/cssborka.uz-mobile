@@ -156,9 +156,9 @@ static void DrawIconOnButton( int x1, int y1, int wide, int tall, int hTex, int 
 	else if( align == 1 ) // right
 		quadX = x1 + wide - uploadW - pad; // small padding from right
 
-	DrawUtils::Draw2DQuad( quadX * gHUD.m_flScale,
+	DrawUtils::Draw2DQuad( quadX * gHUD.m_flScale + gHUD.m_flOfsX,
 						   quadY * gHUD.m_flScale,
-						   (quadX + (float)uploadW) * gHUD.m_flScale,
+						   (quadX + (float)uploadW) * gHUD.m_flScale + gHUD.m_flOfsX,
 						   (quadY + (float)uploadH) * gHUD.m_flScale );
 }
 
@@ -228,9 +228,9 @@ int CHudSpectatorGui::Draw( float flTime )
 					int uploadH = (int)gRenderAPI.RenderGetParm( PARM_TEX_HEIGHT, m_hTimerTexture );
 
 					// gEngfuncs.pTriAPI->Begin( TRI_QUADS );
-					DrawUtils::Draw2DQuad( quadX * gHUD.m_flScale,
+					DrawUtils::Draw2DQuad( quadX * gHUD.m_flScale + gHUD.m_flOfsX,
 										quadY * gHUD.m_flScale,
-										(quadX + (float)uploadW) * gHUD.m_flScale,
+										(quadX + (float)uploadW) * gHUD.m_flScale + gHUD.m_flOfsX,
 										(quadY + (float)uploadH) * gHUD.m_flScale );
 					// gEngfuncs.pTriAPI->End();
 				}

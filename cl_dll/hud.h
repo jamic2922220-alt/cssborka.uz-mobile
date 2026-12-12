@@ -1032,6 +1032,7 @@ public:
 	float   m_fOldTime;    // the time at which the HUD was last redrawn
 	double  m_flTimeDelta; // the difference between flTime and fOldTime
 	float   m_flScale;     // hud_scale->value
+	float   m_flOfsX;      // X CLIENT: hud_safezone - HUD chap/o'ng chegarasi (haqiqiy piksel)
 	Vector	m_vecOrigin;
 	Vector	m_vecAngles;
 	int		m_iKeyBits;

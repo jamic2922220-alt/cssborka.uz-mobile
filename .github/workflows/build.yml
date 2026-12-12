@@ -98,6 +98,43 @@ jobs:
                '\tif( con_oldfont.value )\n')
           open(p, 'w', encoding='utf-8').write(s)
           print('HD console font patched')
+          # X CLIENT: HUD xavfsiz chegarasi (hud_safezone - ekran kengligining ulushi, har ikki yonda). Telefonning
+          # yumaloq burchaklari va kamera o'yig'i ostida o'ldirish xabarlari, pul, o'q soni kesilib qolmaydi
+          p = 'engine/client/cl_main.c'
+          s = open(p, encoding='utf-8').read()
+          must('CVAR_DEFINE_AUTO( hud_scale_minimal_width,',
+               'CVAR_DEFINE_AUTO( hud_safezone, "0", FCVAR_ARCHIVE|FCVAR_LATCH, "hud side margin (fraction of screen width)" );\nCVAR_DEFINE_AUTO( hud_scale_minimal_width,')
+          must('\tCvar_RegisterVariable( &hud_scale_minimal_width );',
+               '\tCvar_RegisterVariable( &hud_scale_minimal_width );\n\tCvar_RegisterVariable( &hud_safezone );')
+          open(p, 'w', encoding='utf-8').write(s)
+          p = 'engine/client/client.h'
+          s = open(p, encoding='utf-8').read()
+          must('extern convar_t hud_scale_minimal_width;', 'extern convar_t hud_scale_minimal_width;\nextern convar_t hud_safezone;')
+          open(p, 'w', encoding='utf-8').write(s)
+          p = 'engine/client/dll_int/cl_game.c'
+          s = open(p, encoding='utf-8').read()
+          must('void SPR_AdjustSize( float *x, float *y, float *w, float *h )\n{\n'
+               '\tif( refState.width == clgame.scrInfo.iWidth && refState.height == clgame.scrInfo.iHeight )\n\t\treturn;\n\n'
+               '\t// scale for screen sizes\n\tfloat xscale = refState.width / (float)clgame.scrInfo.iWidth;\n'
+               '\tfloat yscale = refState.height / (float)clgame.scrInfo.iHeight;\n\n\t*x *= xscale;\n',
+               'static float xc_hud_ofs = 0.0f;\n\n'
+               'void SPR_AdjustSize( float *x, float *y, float *w, float *h )\n{\n'
+               '\tif( xc_hud_ofs == 0.0f && refState.width == clgame.scrInfo.iWidth && refState.height == clgame.scrInfo.iHeight )\n\t\treturn;\n\n'
+               '\t// scale for screen sizes\n\tfloat xscale = ( refState.width - 2.0f * xc_hud_ofs ) / (float)clgame.scrInfo.iWidth;\n'
+               '\tfloat yscale = refState.height / (float)clgame.scrInfo.iHeight;\n\n\t*x = *x * xscale + xc_hud_ofs;\n')
+          must('\txscale = (float)clgame.scrInfo.iWidth / refState.width;\n\tyscale = (float)clgame.scrInfo.iHeight / refState.height;\n\n\tx *= xscale;\n',
+               '\txscale = (float)clgame.scrInfo.iWidth / ( refState.width - 2.0f * xc_hud_ofs );\n\tyscale = (float)clgame.scrInfo.iHeight / refState.height;\n\n\tx = ( x - xc_hud_ofs ) * xscale;\n')
+          must('\tif( hud_scale.value >= 320.0f && hud_scale.value >= hud_scale_minimal_width.value )\n\t{\n\t\tscale_factor = refState.width / hud_scale.value;',
+               '\tfloat xc_m = bound( 0.0f, hud_safezone.value, 0.08f );\n'
+               '\txc_hud_ofs = (float)(int)( refState.width * xc_m );\n'
+               '\tconst float xc_rw = refState.width - 2.0f * xc_hud_ofs;\n\n'
+               '\tif( hud_scale.value >= 320.0f && hud_scale.value >= hud_scale_minimal_width.value )\n\t{\n\t\tscale_factor = xc_rw / hud_scale.value;')
+          must('\t\tfloat scaled_width = (float)refState.width / scale_factor;', '\t\tfloat scaled_width = xc_rw / scale_factor;')
+          must('\t\tclgame.scrInfo.iWidth = (float)refState.width / scale_factor;', '\t\tclgame.scrInfo.iWidth = xc_rw / scale_factor;')
+          must('\t\tclgame.scrInfo.iWidth = refState.width;\n\t\tclgame.scrInfo.iHeight = refState.height;\n\t\tClearBits',
+               '\t\tclgame.scrInfo.iWidth = xc_rw;\n\t\tclgame.scrInfo.iHeight = refState.height;\n\t\tClearBits')
+          open(p, 'w', encoding='utf-8').write(s)
+          print('HUD safezone patched')
           PY
       - name: Patch touch + avto qayta ulanish
         run: |
