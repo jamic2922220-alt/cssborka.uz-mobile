@@ -1807,7 +1807,7 @@ public class MainActivity extends Activity {
                         int i = txt.lastIndexOf("Connecting to ");
                         // serverga bosildi, lekin dvijok umuman ulanishga urinmadi (menyuda qoldi) - jurnal oxirini yuboramiz
                         String jip = p.getString("join_ip", "");
-                        if (i < 0 && jip.length() > 0 && log.lastModified() >= p.getLong("join_t", 0)) {
+                        if (i < 0 && jip.length() > 0 && log.lastModified() >= p.getLong("join_t", 0) && !txt.contains(" killed ") && !txt.contains("BT: in game")) {   // serverda o'ynagan bo'lsa - bu xato emas
                             String[] ls = txt.split("\n");
                             StringBuilder jtail = new StringBuilder();
                             for (int q = Math.max(0, ls.length - 6); q < ls.length; q++)
@@ -1970,7 +1970,7 @@ public class MainActivity extends Activity {
     private void sendScreenDiag(SharedPreferences p, String dev) {
         try {
             File sf = new File(getFilesDir(), "xc_scr.txt");
-            if (!sf.exists() || p.getInt("scr_sent", 0) == myBuild()) return;
+            if (!sf.exists() || sf.lastModified() <= p.getLong("scr_t", 0)) return;
             byte[] b = new byte[(int) Math.min(2000, sf.length())];
             java.io.FileInputStream in = new java.io.FileInputStream(sf);
             int n = in.read(b);
@@ -1994,8 +1994,8 @@ public class MainActivity extends Activity {
             android.util.DisplayMetrics dm = new android.util.DisplayMetrics();
             getWindowManager().getDefaultDisplay().getRealMetrics(dm);
             sb.append(" | dpi=").append(dm.densityDpi).append(" hud_scale=").append(hudScale());
-            sendProb("mob_join", dev, sb.toString() + " " + phoneInfo());
-            p.edit().putInt("scr_sent", myBuild()).apply();
+            sendProb("res_stx", dev, sb.toString() + " " + phoneInfo());
+            p.edit().putLong("scr_t", sf.lastModified()).apply();
         } catch (Throwable ignored) {
         }
     }
@@ -4340,6 +4340,11 @@ public class MainActivity extends Activity {
         }
         status.setText(shown == 0 ? t("empty") : "");
         status.setVisibility(shown == 0 ? View.VISIBLE : View.GONE);
+        // qaysi versiya o'rnatilgani doim ko'rinsin (muammo bo'lsa skrinshotdan aniq bilinadi)
+        TextView ver = text("X CLIENT build " + myBuild(), 11, C_MUTED, false);
+        ver.setGravity(android.view.Gravity.CENTER);
+        ver.setPadding(dp(4), dp(14), dp(4), dp(10));
+        content.addView(ver);
     }
 
     // ---------------- yangiliklar qatori ----------------
