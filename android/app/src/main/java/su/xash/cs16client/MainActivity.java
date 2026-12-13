@@ -964,7 +964,7 @@ public class MainActivity extends Activity {
     }
 
     // HUD ekran chetidan har ikki yonda 3% ichkarida: yumaloq burchak va kamera o'yig'i ostida yozuvlar kesilmaydi
-    private static final float HUD_SAFE = 0.04f;
+    private static final float HUD_SAFE = 0f;   // ekran avvalgi holatda (build-78 dagidek): HUD chetdan surilmaydi
 
     private int hudScale() {
         try {
@@ -972,7 +972,7 @@ public class MainActivity extends Activity {
             getWindowManager().getDefaultDisplay().getRealMetrics(dm);
             int w = Math.max(dm.widthPixels, dm.heightPixels), h = Math.min(dm.widthPixels, dm.heightPixels);
             if (w <= 0 || h <= 0) return 1024;
-            return Math.max(900, Math.min(1400, Math.round(w * (1f - 2f * HUD_SAFE) * 560f / h)));
+            return Math.max(960, Math.min(1400, Math.round(w * (1f - 2f * HUD_SAFE) * 560f / h)));
         } catch (Throwable e) {
             return 1024;
         }

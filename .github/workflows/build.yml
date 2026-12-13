@@ -127,8 +127,6 @@ jobs:
                '\txscale = (float)clgame.scrInfo.iWidth / ( refState.width - 2.0f * xc_hud_ofs );\n\tyscale = (float)clgame.scrInfo.iHeight / refState.height;\n\n\tx = ( x - xc_hud_ofs ) * xscale;\n')
           must('\tif( hud_scale.value >= 320.0f && hud_scale.value >= hud_scale_minimal_width.value )\n\t{\n\t\tscale_factor = refState.width / hud_scale.value;',
                '\tfloat xc_m = bound( 0.0f, hud_safezone.value, 0.08f );\n'
-               '\tfloat xc_in = Q_max( host.window_insets[0], host.window_insets[2] );\n'
-               '\tif( xc_in > 0.0f && xc_in + 0.012f > xc_m )\n\t\txc_m = Q_min( xc_in + 0.012f, 0.10f );\n'
                '\txc_hud_ofs = (float)(int)( refState.width * xc_m );\n'
                '\tif( xc_hudofs.value != xc_hud_ofs )\n\t\tCvar_DirectSetValue( &xc_hudofs, xc_hud_ofs );\n'
                '\tconst float xc_rw = refState.width - 2.0f * xc_hud_ofs;\n\n'
@@ -139,58 +137,6 @@ jobs:
                '\t\tclgame.scrInfo.iWidth = xc_rw;\n\t\tclgame.scrInfo.iHeight = refState.height;\n\t\tClearBits')
           open(p, 'w', encoding='utf-8').write(s)
           print('HUD safezone patched')
-          # X CLIENT: o'yin rasmi ekrandan keng chizilmasin. Dvijok to'liq ekranda telefonning "eng yaqin ekran rejimi"ni
-          # oladi (masalan 2400x1080), lekin ilova oynasi (kamera teshigi / tugmalar paneli sababli) torroq bo'lishi mumkin -
-          # shunda o'ng tomoni (HUD, tugmalar, kill feed) ekrandan chiqib kesilardi. Endi o'lcham doim haqiqiy oyna (surface) dan
-          p = 'engine/platform/android/android.c'
-          s = open(p, encoding='utf-8').read()
-          must('\tjmethodID getWindowInsets;\n', '\tjmethodID getWindowInsets;\n\tjmethodID getSurfaceSize;\n')
-          must('\tjni.getWindowInsets = (*jni.env)->GetMethodID( jni.env, jni.actcls, "getWindowInsets", "()[F" );\n',
-               '\tjni.getWindowInsets = (*jni.env)->GetMethodID( jni.env, jni.actcls, "getWindowInsets", "()[F" );\n'
-               '\tjni.getSurfaceSize = (*jni.env)->GetMethodID( jni.env, jni.actcls, "getSurfaceSize", "()[I" );\n'
-               '\tif( !jni.getSurfaceSize )\n\t\t(*jni.env)->ExceptionClear( jni.env );\n')
-          must('void Android_GetWindowInsets( float insets[4] )\n{',
-               'int Android_GetSurfaceSize( int *w, int *h )\n{\n'
-               '\tif( !jni.env || !jni.getSurfaceSize )\n\t\treturn 0;\n'
-               '\tjintArray r = (*jni.env)->CallObjectMethod( jni.env, jni.activity, jni.getSurfaceSize );\n'
-               '\tif( (*jni.env)->ExceptionCheck( jni.env ))\n\t{\n\t\t(*jni.env)->ExceptionClear( jni.env );\n\t\treturn 0;\n\t}\n'
-               '\tif( !r )\n\t\treturn 0;\n'
-               '\tjint v[2] = { 0, 0 };\n'
-               '\t(*jni.env)->GetIntArrayRegion( jni.env, r, 0, 2, v );\n'
-               '\t(*jni.env)->DeleteLocalRef( jni.env, r );\n'
-               '\tif( v[0] < 320 || v[1] < 200 )\n\t\treturn 0;\n'
-               '\t*w = v[0];\n\t*h = v[1];\n\treturn 1;\n}\n\n'
-               'void Android_GetWindowInsets( float insets[4] )\n{')
-          open(p, 'w', encoding='utf-8').write(s)
-          p = 'engine/platform/platform.h'
-          s = open(p, encoding='utf-8').read()
-          must('void Android_GetWindowInsets( float insets[4] );\n', 'void Android_GetWindowInsets( float insets[4] );\nint Android_GetSurfaceSize( int *w, int *h );\n')
-          open(p, 'w', encoding='utf-8').write(s)
-          p = 'engine/platform/sdl2/vid_sdl2.c'
-          s = open(p, encoding='utf-8').read()
-          must('\tVID_GetWindowSizeInPixels( host.hWnd, sw.renderer, &render_w, &render_h );\n\tVID_SetDisplayTransform( &render_w, &render_h );\n\tR_SaveVideoMode( width, height, render_w, render_h, maximized );\n',
-               '\tVID_GetWindowSizeInPixels( host.hWnd, sw.renderer, &render_w, &render_h );\n'
-               '#if XASH_ANDROID\n\t{\n\t\tint xw, xh;\n'
-               '\t\tif( Android_GetSurfaceSize( &xw, &xh ) && ( xw != render_w || xh != render_h ))\n\t\t{\n'
-               '\t\t\tCon_Printf( "X CLIENT: video %dx%d -> surface %dx%d\\n", render_w, render_h, xw, xh );\n'
-               '\t\t\twidth = render_w = xw;\n\t\t\theight = render_h = xh;\n\t\t}\n\t}\n#endif\n'
-               '\tVID_SetDisplayTransform( &render_w, &render_h );\n\tR_SaveVideoMode( width, height, render_w, render_h, maximized );\n')
-          open(p, 'w', encoding='utf-8').write(s)
-          print('surface size patched')
-          # X CLIENT: tugmalar ekranning o'rtasida - kamera teshigi bir tomonda bo'lsa ham ikkala chetdan bir xil
-          # (oldin faqat teshik tomonidan surilardi: hamma tugma o'ngga siljib, o'ng chetga - egri ekran chetiga - tiqilardi)
-          p = 'engine/client/input/in_touch.c'
-          s = open(p, encoding='utf-8').read()
-          must('\ttouch.view_x = refState.width * insets[0];\n\ttouch.view_y = refState.height * insets[1];\n'
-               '\ttouch.view_width = Q_max( 1, refState.width * ( 1 - insets[0] - insets[2] ));\n'
-               '\ttouch.view_height = Q_max( 1, refState.height * ( 1 - insets[1] - insets[3] ));\n',
-               '\tfloat xc_sx = Q_max( insets[0], insets[2] );\n\tfloat xc_sy = Q_max( insets[1], insets[3] );\n'
-               '\tif( touch_safearea.value && xc_sx < 0.025f )\n\t\txc_sx = 0.025f;\n'
-               '\ttouch.view_x = refState.width * xc_sx;\n\ttouch.view_y = refState.height * xc_sy;\n'
-               '\ttouch.view_width = Q_max( 1, refState.width * ( 1 - 2 * xc_sx ));\n'
-               '\ttouch.view_height = Q_max( 1, refState.height * ( 1 - 2 * xc_sy ));\n')
-          open(p, 'w', encoding='utf-8').write(s)
-          print('touch centered')
           PY
       - name: Patch touch + avto qayta ulanish
         run: |
@@ -634,78 +580,10 @@ jobs:
           k = 'public class XashActivity extends SDLActivity {'
           assert k in s, k
           s = s.replace(k, k + """
-          	// X CLIENT: dvijok o'yin rasmini aynan shu (haqiqiy oyna) o'lchamda chizadi - ekrandan chiqib kesilmaydi
-          	private int[] getSurfaceSize() {
-          		try {
-          			android.view.View v = mSurface;
-          			if (v != null) return new int[] { v.getWidth(), v.getHeight() };
-          		} catch (Throwable ignored) {
-          		}
-          		return new int[] { 0, 0 };
-          	}
-          	// X CLIENT: o'yin oynasi (SDL surface) telefon ekranidan tashqariga chiqmasin + diagnostika (xc_scr.txt -> saytga)
-          	private boolean xcFitOn;
-          	private void xcFitInit() {
-          		if (xcFitOn || mSurface == null) return;
-          		xcFitOn = true;
-          		final android.view.View root = getWindow().getDecorView();
-          		root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> root.post(this::xcFit));
-          		root.post(this::xcFit);
-          	}
-          	private void xcFit() {
-          		try {
-          			android.view.View s = mSurface;
-          			if (s == null || s.getWidth() <= 0) return;
-          			android.view.View root = getWindow().getDecorView();
-          			android.util.DisplayMetrics dm = new android.util.DisplayMetrics();
-          			getWindowManager().getDefaultDisplay().getRealMetrics(dm);
-          			android.graphics.Rect vis = new android.graphics.Rect();
-          			root.getWindowVisibleDisplayFrame(vis);
-          			int[] sl = new int[2], rl = new int[2];
-          			s.getLocationOnScreen(sl);
-          			root.getLocationOnScreen(rl);
-          			int sw = s.getWidth(), sh = s.getHeight();
-          			StringBuilder i = new StringBuilder();
-          			i.append("disp=").append(dm.widthPixels).append('x').append(dm.heightPixels)
-          			 .append(" root=").append(rl[0]).append(',').append(rl[1]).append(' ').append(root.getWidth()).append('x').append(root.getHeight())
-          			 .append(" surf=").append(sl[0]).append(',').append(sl[1]).append(' ').append(sw).append('x').append(sh)
-          			 .append(" vis=").append(vis.left).append(',').append(vis.top).append(',').append(vis.right).append(',').append(vis.bottom);
-          			if (Build.VERSION.SDK_INT >= 28) {
-          				i.append(" cmode=").append(getWindow().getAttributes().layoutInDisplayCutoutMode);
-          				android.view.WindowInsets wi = root.getRootWindowInsets();
-          				if (wi != null && wi.getDisplayCutout() != null) {
-          					android.view.DisplayCutout c = wi.getDisplayCutout();
-          					i.append(" cut=").append(c.getSafeInsetLeft()).append(',').append(c.getSafeInsetTop()).append(',').append(c.getSafeInsetRight()).append(',').append(c.getSafeInsetBottom());
-          				}
-          			}
-          			// surface ekrandan chiqib ketgan bo'lsa - ekran ichiga siqamiz (dvijok o'lchamni getSurfaceSize dan oladi)
-          			int L = Math.max(0, sl[0]), T = Math.max(0, sl[1]);
-          			int R = Math.min(dm.widthPixels, sl[0] + sw), B = Math.min(dm.heightPixels, sl[1] + sh);
-          			boolean out = (L - sl[0]) + (T - sl[1]) + (sl[0] + sw - R) + (sl[1] + sh - B) > 2 && R - L >= 320 && B - T >= 200;
-          			if (out && s.getParent() instanceof android.view.View) {
-          				int[] pl = new int[2];
-          				((android.view.View) s.getParent()).getLocationOnScreen(pl);
-          				android.view.ViewGroup.LayoutParams lp = s.getLayoutParams();
-          				lp.width = R - L;
-          				lp.height = B - T;
-          				if (lp instanceof android.view.ViewGroup.MarginLayoutParams) {
-          					((android.view.ViewGroup.MarginLayoutParams) lp).leftMargin = L - pl[0];
-          					((android.view.ViewGroup.MarginLayoutParams) lp).topMargin = T - pl[1];
-          				}
-          				s.setLayoutParams(lp);
-          				i.append(" FIT=").append(L).append(',').append(T).append(' ').append(R - L).append('x').append(B - T);
-          			}
-          			java.io.FileOutputStream fo = new java.io.FileOutputStream(new java.io.File(getFilesDir(), "xc_scr.txt"));
-          			fo.write(i.toString().getBytes("UTF-8"));
-          			fo.close();
-          		} catch (Throwable ignored) {
-          		}
-          	}
           	private android.net.wifi.WifiManager.WifiLock xcWifi;
           	@Override
           	protected void onResume() {
           		super.onResume();
-          		xcFitInit();
           		try {
           			if (xcWifi == null) {
           				android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
