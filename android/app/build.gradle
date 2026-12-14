@@ -117,6 +117,8 @@ android {
 dependencies {
 	googlePlayImplementation 'com.google.android.play:review:2.0.2'
 	googlePlayImplementation 'com.google.android.play:app-update:2.1.0'
+	// Play kutubxonalari eski androidx.fragment 1.1.0 ni olib keladi - Play Console "SDK eskirgan" deydi, yangisini majburlaymiz
+	googlePlayImplementation 'androidx.fragment:fragment:1.8.6'
 }
 
 // Google Play: x86 (32-bit) olib tashlanadi - x86_64 yo'qligi uchun Play "64-bit talabi"ni buzadi. Saytdagi APK o'zgarmaydi.
