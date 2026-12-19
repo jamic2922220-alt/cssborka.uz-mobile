@@ -115,6 +115,7 @@ public class MainActivity extends Activity {
                 {"play", "O'YINNI OCHISH", "ОТКРЫТЬ ИГРУ", "OPEN GAME"},
                 {"refresh", "Yangilash", "Обновить", "Refresh"},
                 {"loading", "Serverlar yuklanmoqda...", "Загрузка серверов...", "Loading servers..."},
+                {"neteperm", "O'yinga internet ruxsati yopiq. Sozlamalar → Ilovalar → X CLIENT → Mobil internet / Wi-Fi ni yoqing, «Trafikni tejash» ni o'chiring.", "Игре запрещён доступ в интернет. Настройки → Приложения → X CLIENT → Мобильные данные / Wi-Fi - включите, отключите «Экономию трафика».", "The game has no internet access. Settings → Apps → X CLIENT → Mobile data / Wi-Fi - allow it and turn off Data saver."},
                 {"neterr", "Internetga ulanib bo'lmadi. Yangilash tugmasini bosing.", "Нет соединения. Нажмите «Обновить».", "No connection. Tap Refresh."},
                 {"sitedown", "Serverlar ro'yxati saytdan kelmadi - oxirgi ro'yxat ko'rsatilmoqda. O'ynash mumkin.", "Сайт со списком серверов недоступен - показан последний список. Играть можно.", "Server list site is unreachable - showing the last list. You can still play."},
                 {"empty", "Hozircha serverlar yo'q", "Пока нет серверов", "No servers yet"},
@@ -691,6 +692,7 @@ public class MainActivity extends Activity {
             prefs().edit().putString("join_ip", ip).putLong("join_t", System.currentTimeMillis()).apply();
         }
         startPresence(ip);
+        ensureStuffcmds();
         // orqada ochiq qolgan o'yin bo'lsa - yopamiz, aks holda Android o'shani oldinga chiqaradi va "+connect" bajarilmaydi
         if (ip != null && killGame()) {
             final String fargv = argv;
@@ -701,6 +703,45 @@ public class MainActivity extends Activity {
             return;
         }
         startGame(argv);
+    }
+
+    /** Dvijok argv dagi "+connect", "+exec", "+map" ni faqat valve.rc ichida "stuffcmds" bo'lsa bajaradi.
+     *  Ba'zi o'yinchilarning fayllarida valve.rc yo'q yoki unda stuffcmds yo'q - shunda serverga bosilsa
+     *  o'yin main menyuda qolib ketardi. O'yin ishga tushishidan oldin stuffcmds borligini ta'minlaymiz. */
+    private void ensureStuffcmds() {
+        try {
+            File b = baseDir();
+            File[] dirs = {new File(b, "cstrike"), new File(b, "valve")};
+            File rc = null;
+            // dvijok "valve.rc" ni avval cstrike, keyin valve papkasidan qidiradi (katta-kichik harf farqsiz)
+            for (String name : new String[]{"valve.rc", "cstrike.rc"}) {
+                for (File d : dirs) {
+                    String[] ls = d.list();
+                    if (ls != null) for (String f : ls) if (f.equalsIgnoreCase(name)) { rc = new File(d, f); break; }
+                    if (rc != null) break;
+                }
+                if (rc != null) break;
+            }
+            String why;
+            if (rc == null) {
+                rc = new File(b, "cstrike/valve.rc");
+                FileOutputStream o = new FileOutputStream(rc);
+                o.write("// X CLIENT: serverga ulanish buyruqlari bajarilishi uchun\nexec config.cfg\nstuffcmds\n".getBytes("UTF-8"));
+                o.close();
+                why = "new";
+            } else {
+                String txt = new String(readAll(rc), "UTF-8");
+                if (java.util.regex.Pattern.compile("(?im)^[^/\\n]*\\bstuffcmds\\b").matcher(txt).find()) return;
+                FileOutputStream o = new FileOutputStream(rc, true);
+                o.write(((txt.endsWith("\n") || txt.length() == 0 ? "" : "\n") + "stuffcmds\n").getBytes("UTF-8"));
+                o.close();
+                why = "add";
+            }
+            final String x = "rc=" + rc.getParentFile().getName() + "/" + rc.getName() + " " + why + " " + phoneInfo();
+            final String dev = deviceHash();
+            new Thread(new Runnable() { public void run() { sendProb("mob_rc", dev, x); } }).start();
+        } catch (Exception ignored) {
+        }
     }
 
     /** ":game" jarayonidagi (XashActivity) o'yinni yopadi. Yopilgan bo'lsa true. */
@@ -1814,6 +1855,9 @@ public class MainActivity extends Activity {
                                 if (ls[q].trim().length() > 0) jtail.append(ls[q].trim().length() > 90 ? ls[q].trim().substring(0, 90) : ls[q].trim()).append(" | ");
                             sendProb("mob_join", dev, "noconn ip=" + jip + " lines=" + ls.length + " last=" + jtail + phoneInfo());
                         }
+                        // ilovaga internet ruxsati yopiq (Samsung: "Mobil ma'lumotlar" o'chiq / trafik tejash) - o'yinchiga aytamiz
+                        if (jip.length() > 0 && txt.contains("NET_SendPacketEx: Operation not permitted") && !txt.contains("BT: in game"))
+                            runOnUiThread(new Runnable() { public void run() { try { new AlertDialog.Builder(MainActivity.this).setMessage(t("neteperm")).setPositiveButton("OK", null).show(); } catch (Exception ignored) { } } });
                         p.edit().remove("join_ip").apply();
                         if (i >= 0 && txt.indexOf("BT: in game", i) < 0) {
                             String after = txt.substring(i);
@@ -2800,6 +2844,7 @@ public class MainActivity extends Activity {
         if (!map.matches("[A-Za-z0-9_.-]{1,40}")) map = "de_dust2";
         String argv = "-log -dll @yapb +exec boosttop_settings.cfg" + touchPresetArg() + " +sv_lan 1 +maxplayers " + Math.min(32, mx)
                 + " +yb_quota " + n + " +yb_difficulty " + p.getInt("bot_d", 1) + " +map " + map;
+        ensureStuffcmds();
         if (killGame()) {           // orqadagi o'yin yopilmasa "+map" bajarilmaydi
             final String fargv = argv;
             new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
