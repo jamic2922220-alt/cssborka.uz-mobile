@@ -52,6 +52,16 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
+import java.security.KeyStore;
+import java.security.cert.Certificate;
+import java.security.cert.CertificateException;
+import java.security.cert.CertificateFactory;
+import java.security.cert.X509Certificate;
+import javax.net.ssl.HttpsURLConnection;
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.TrustManagerFactory;
+import javax.net.ssl.X509TrustManager;
 
 /**
  * CS 1.6 boost-top Mobile - boshlang'ich ekran.
@@ -381,6 +391,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        installTls();   /* eski Android (7.1.1-) Let's Encrypt ildizini tanimaydi - login HTTPS yiqilmasin */
         String l = Locale.getDefault().getLanguage();
         String defLang = "ru".equals(l) || "uk".equals(l) || "be".equals(l) || "kk".equals(l) ? "ru" : ("en".equals(l) ? "en" : "uz");
         SharedPreferences lp0 = prefs();
@@ -2074,6 +2085,45 @@ public class MainActivity extends Activity {
             xcPost("a=prob&k=" + enc(k) + "&d=" + enc(dev) + "&x=" + enc(x.length() > 1000 ? x.substring(0, 1000) : x));
         } catch (Exception ignored) {
         }
+    }
+
+    /* Eski Android (7.1.1 dan past) Let's Encrypt ildizini (ISRG Root X1/X2) system do'konida saqlamaydi,
+       shuning uchun HTTPS login yiqiladi. Shu ildizlarni ilova ichidan qo'shib, system CAlar bilan birga
+       ishonchli deb belgilaymiz (barcha HttpsURLConnection uchun). Yangi telefonlarga ta'sir qilmaydi -
+       faqat qo'shimcha ishonch. Xato bo'lsa - standart holat qoladi (hech narsa buzilmaydi). */
+    private void installTls() {
+        try {
+            CertificateFactory cf = CertificateFactory.getInstance("X.509");
+            KeyStore ks = KeyStore.getInstance(KeyStore.getDefaultType());
+            ks.load(null, null);
+            int idx = 0;
+            for (int rid : new int[]{R.raw.isrg_root_x1, R.raw.isrg_root_x2}) {
+                InputStream is = getResources().openRawResource(rid);
+                try {
+                    for (Certificate ca : cf.generateCertificates(is)) ks.setCertificateEntry("le" + (idx++), ca);
+                } finally { is.close(); }
+            }
+            final X509TrustManager sysTm = tmFrom(null);   /* telefon o'zidagi CAlar */
+            final X509TrustManager leTm = tmFrom(ks);       /* ilova ichidagi Let's Encrypt ildizlari */
+            X509TrustManager comp = new X509TrustManager() {
+                public void checkServerTrusted(X509Certificate[] c, String a) throws CertificateException {
+                    try { sysTm.checkServerTrusted(c, a); }
+                    catch (CertificateException e) { leTm.checkServerTrusted(c, a); }   /* system ishonmasa - ilova ildizi bilan */
+                }
+                public void checkClientTrusted(X509Certificate[] c, String a) throws CertificateException { sysTm.checkClientTrusted(c, a); }
+                public X509Certificate[] getAcceptedIssuers() { return sysTm.getAcceptedIssuers(); }
+            };
+            SSLContext ctx = SSLContext.getInstance("TLS");
+            ctx.init(null, new TrustManager[]{comp}, null);
+            HttpsURLConnection.setDefaultSSLSocketFactory(ctx.getSocketFactory());
+        } catch (Throwable ignore) { /* xavfsiz: muvaffaqiyatsiz bo'lsa standart ishonch qoladi */ }
+    }
+
+    private static X509TrustManager tmFrom(KeyStore ks) throws Exception {
+        TrustManagerFactory f = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
+        f.init(ks);   /* null = telefon o'zidagi system CAlar */
+        for (TrustManager tm : f.getTrustManagers()) if (tm instanceof X509TrustManager) return (X509TrustManager) tm;
+        throw new IllegalStateException("x509 tm yo'q");
     }
 
     private static JSONObject xcPost(String params) throws Exception {

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Eski Android (7.1.1 dan past) Let's Encrypt ildizini (ISRG Root X1/X2) tanimaydi.
+     Shu ildizlarni ilova ichidan ishonchli deb qo'shamiz + system CAlar + cleartext (http) saqlanadi. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/isrg_root_x1" />
+            <certificates src="@raw/isrg_root_x2" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
