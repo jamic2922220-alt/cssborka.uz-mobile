@@ -1027,11 +1027,22 @@ jobs:
           drop(m + 'client/JoinGame.cpp', [
               ('text.SetText( L( "Cstrike_TitlesTXT_Map_Description_not_available" ) );', 'text.SetText( "" ); scroll.bDrawStroke = false;'),
               ('\t\t\ttext.SetText( txt );\n', '\t\t\ttext.SetText( txt ); scroll.bDrawStroke = true;\n')])
-          # Serverlar ro'yxati: kattaroq yozuv, filtrlar qatori olib tashlanib ro'yxat balandroq
+          # Serverlar ro'yxati: kattaroq yozuv, filtrlar qatori olib tashlanib ro'yxat balandroq.
+          # Bayroq ustuni (COLUMN_FLAG): GeoIP (geoip4.dat) orqali server IP -> davlat -> gfx/flags/<cc>.png
+          geo = open('xc_patches/geoip_flag.inc', encoding='utf-8').read()
           drop(m + 'ServerBrowser.cpp', [
               ('\tgameList.SetCharSize( QM_SMALLFONT );\n', '\tgameList.SetCharSize( QM_DEFAULTFONT );\n'),
               ('\tgameList.SetSize( -20, 465 );', '\tgameList.SetSize( -20, 465 + 30 );'),
-              ('\tAddItem( filterPing );\n\tAddItem( filterEmpty );\n\tAddItem( filterFull );\n\tAddItem( filterMap );\n', '')])
+              ('\tAddItem( filterPing );\n\tAddItem( filterEmpty );\n\tAddItem( filterFull );\n\tAddItem( filterMap );\n', ''),
+              # bayroq ustuni
+              ('\tCOLUMN_FAVORITE,\n\tCOLUMN_NAME,', '\tCOLUMN_FAVORITE,\n\tCOLUMN_FLAG,\n\tCOLUMN_NAME,'),
+              ('\tchar ipstr[64];\n\tbool favorite;', '\tchar ipstr[64];\n\tchar flagart[64];\n\tbool favorite;'),
+              ('\t\t\treturn CELL_IMAGE_ADDITIVE;\n\t\treturn CELL_TEXT;', '\t\t\treturn CELL_IMAGE_ADDITIVE;\n\t\tif( column == COLUMN_FLAG )\n\t\t\treturn CELL_IMAGE_DEFAULT;\n\t\treturn CELL_TEXT;'),
+              ('\t\tcase COLUMN_NAME: return servers[line].name;', '\t\tcase COLUMN_FLAG: return servers[line].flagart[0] ? servers[line].flagart : NULL;\n\t\tcase COLUMN_NAME: return servers[line].name;'),
+              ('\tcase COLUMN_PASSWORD:\n\t\treturn false;\n\tcase COLUMN_NAME:', '\tcase COLUMN_PASSWORD:\n\t\treturn false;\n\tcase COLUMN_FLAG:\n\t\treturn false;\n\tcase COLUMN_NAME:'),
+              ('\tgameList.SetupColumn( COLUMN_FAVORITE, NULL, 32.0f, true );\n', '\tgameList.SetupColumn( COLUMN_FAVORITE, NULL, 32.0f, true );\n\tgameList.SetupColumn( COLUMN_FLAG, NULL, 40.0f, true );\n'),
+              ('\tQ_strncpy( ipstr, EngFuncs::NET_AdrToString( adr ), sizeof( ipstr ));\n', '\tQ_strncpy( ipstr, EngFuncs::NET_AdrToString( adr ), sizeof( ipstr ));\n\tXC_SetFlag( ipstr, flagart, sizeof( flagart ) );\n'),
+              ('void server_t::UpdateData( void )\n{\n', geo + '\nvoid server_t::UpdateData( void )\n{\n')])
           PY
       - name: Setup Java (JetBrains 21)
         uses: actions/setup-java@v5
