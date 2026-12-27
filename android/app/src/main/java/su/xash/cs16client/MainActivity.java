@@ -3646,7 +3646,8 @@ public class MainActivity extends Activity {
         java.util.List<Object[]> groups = new java.util.ArrayList<Object[]>();   // {sarlavha, nishon rangi, ro'yxat}
         if (svTab.equals("net") || svTab.equals("top")) {
             JSONArray sections = lastData == null ? null : lastData.optJSONArray("sections");
-            java.util.HashSet<String> dedup = new java.util.HashSet<String>();
+            // Tartib: ТОП -> BOOST (bo'lsa) -> VIP. Har bo'lim alohida ko'rinadi: bitta server
+            // bir nechta xizmatga ulangan bo'lsa (masalan TOP va VIP) har bo'limda chiqadi.
             if (sections != null) for (int i = 0; i < sections.length(); i++) {
                 JSONObject s = sections.optJSONObject(i);
                 if (s == null) continue;
@@ -3657,9 +3658,7 @@ public class MainActivity extends Activity {
                 java.util.List<JSONObject> li = new java.util.ArrayList<JSONObject>();
                 if (l != null) for (int k = 0; k < l.length(); k++) {
                     JSONObject sv = l.optJSONObject(k);
-                    if (sv == null) continue;
-                    if (!dedup.add(sv.optString("ip"))) continue;   // bitta server bir marta
-                    li.add(sv);
+                    if (sv != null) li.add(sv);
                 }
                 if (li.isEmpty()) continue;
                 // ТОП / BOOST / VIP alohida xizmatlar - har biri o'z nomi va rangi bilan (saytdagidek)
