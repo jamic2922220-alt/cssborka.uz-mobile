@@ -157,6 +157,13 @@ public class MainActivity extends Activity {
                 {"sv_open", "🌐 Serverlar", "🌐 Серверы", "🌐 Servers"},
                 {"srv_sub", "%1$s server · %2$s o'yinchi onlayn", "%1$s серверов · %2$s игроков онлайн", "%1$s servers · %2$s players online"},
                 {"srv_sub0", "Serverlar ro'yxati", "Список серверов", "Server list"},
+                {"tile_bots", "Botlar", "Боты", "Bots"},
+                {"tile_bots_s", "oflayn", "офлайн", "offline"},
+                {"tile_add", "IP qo'shish", "Добавить IP", "Add IP"},
+                {"tile_add_s", "Sevimliga", "в Избранное", "to Favorites"},
+                {"tile_set", "Sozlamalar", "Настройки", "Settings"},
+                {"tile_set_s", "til, ovoz", "язык, звук", "language, sound"},
+                {"news_h", "YANGILIKLAR", "НОВОСТИ", "NEWS"},
                 {"sv_net", "Internet", "Интернет", "Internet"},
                 {"sv_fav", "Sevimlilar", "Избранное", "Favorites"},
                 {"sv_hist", "Tarix", "История", "History"},
@@ -448,15 +455,7 @@ public class MainActivity extends Activity {
         titles.addView(text(t("title"), 20, C_TEXT, true));
         titles.addView(text(t("subtitle"), 13, C_GOLD, true));
         head.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        Button gear = button("⚙ " + t("settings"), C_LINE);   // faqat tishli g'ildirak belgisi bo'lsa ko'pchilik sozlamalar ekanini bilmasdi
-        gear.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        gear.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                showSettings();
-            }
-        });
-        head.addView(gear);   // "Yangilash" tugmasi olib tashlandi: ro'yxat o'zi yangilanadi, Serverlar oynasida o'z tugmasi bor
+        // "Настройки" tugmasi header'dan olib tashlandi: endi pastdagi 3 plitkadan biri (M3 ko'rinish)
         root.addView(head);
 
         ScrollView scroll = new ScrollView(this);
@@ -3444,7 +3443,7 @@ public class MainActivity extends Activity {
         final String[] TABS = {"net", "fav", "hist", "top"};
         for (final String tk : TABS) {
             String lb = t("sv_" + tk);
-            if (tk.equals("fav")) lb += " (" + favs().length() + ")";
+            if (tk.equals("fav")) lb += " (" + favCount() + ")";
             LinearLayout tb = new LinearLayout(this);
             tb.setOrientation(LinearLayout.VERTICAL);
             TextView tt = text(lb, 14, tk.equals(svTab) ? Color.WHITE : C_MUTED, false);
@@ -3647,25 +3646,51 @@ public class MainActivity extends Activity {
         java.util.List<Object[]> groups = new java.util.ArrayList<Object[]>();   // {sarlavha, nishon rangi, ro'yxat}
         if (svTab.equals("net") || svTab.equals("top")) {
             JSONArray sections = lastData == null ? null : lastData.optJSONArray("sections");
+            java.util.HashSet<String> dedup = new java.util.HashSet<String>();
             if (sections != null) for (int i = 0; i < sections.length(); i++) {
                 JSONObject s = sections.optJSONObject(i);
                 if (s == null) continue;
                 String key = s.optString("key", "");
+                if (key.equals("gamemenu")) continue;   // "Избранное" (boost-top favorit) - faqat Избранное yorlig'ida
                 if (svTab.equals("top") && !key.equals("top")) continue;
                 JSONArray l = s.optJSONArray("servers");
                 java.util.List<JSONObject> li = new java.util.ArrayList<JSONObject>();
-                if (l != null) for (int k = 0; k < l.length(); k++) if (l.optJSONObject(k) != null) li.add(l.optJSONObject(k));
+                if (l != null) for (int k = 0; k < l.length(); k++) {
+                    JSONObject sv = l.optJSONObject(k);
+                    if (sv == null) continue;
+                    if (!dedup.add(sv.optString("ip"))) continue;   // bitta server bir marta
+                    li.add(sv);
+                }
+                if (li.isEmpty()) continue;
+                // ТОП / BOOST / VIP alohida xizmatlar - har biri o'z nomi va rangi bilan (saytdagidek)
                 String title = s.optString("title", "");
                 JSONObject titles = s.optJSONObject("titles");
                 if (titles != null && titles.has(lang)) title = titles.optString(lang, title);
-                groups.add(new Object[]{title, key.equals("vip") ? 0xFFD4A20F : key.equals("top") ? SV_RED : 0xFF6A5A62, li});
+                int badge = key.equals("top") ? 0xFF2FA84F        // ТОП - yashil
+                        : key.equals("boost") ? 0xFF2E90E5        // BOOST - ko'k
+                        : key.equals("vip") ? 0xFFE59A1E          // VIP - sariq/to'q sariq
+                        : 0xFF6A5A62;
+                groups.add(new Object[]{title, badge, li});
             }
         } else {
             java.util.List<JSONObject> li = new java.util.ArrayList<JSONObject>();
             if (svTab.equals("fav")) {
+                java.util.HashSet<String> seen = new java.util.HashSet<String>();
+                // boost-top "Избранное" (gamemenu) serverlari - saytda "favorit xizmat" ulanganlar
+                JSONArray sections = lastData == null ? null : lastData.optJSONArray("sections");
+                if (sections != null) for (int i = 0; i < sections.length(); i++) {
+                    JSONObject s = sections.optJSONObject(i);
+                    if (s == null || !s.optString("key", "").equals("gamemenu")) continue;
+                    JSONArray l = s.optJSONArray("servers");
+                    if (l != null) for (int k = 0; k < l.length(); k++) {
+                        JSONObject sv = l.optJSONObject(k);
+                        if (sv != null && seen.add(sv.optString("ip"))) li.add(sv);
+                    }
+                }
+                // foydalanuvchi o'zi yulduzcha bosgan serverlar
                 JSONObject fv = favs();
                 java.util.Iterator<String> it = fv.keys();
-                while (it.hasNext()) { String fip = it.next(); li.add(findServer(fip, fv.optString(fip, fip))); }
+                while (it.hasNext()) { String fip = it.next(); if (seen.add(fip)) li.add(findServer(fip, fv.optString(fip, fip))); }
             } else {
                 try {
                     JSONArray h = new JSONArray(prefs().getString("hist", "[]"));
@@ -3989,6 +4014,25 @@ public class MainActivity extends Activity {
 
     private boolean isFav(String ip) {
         return favs().has(ip);
+    }
+
+    /** "Избранное" yorlig'idagi serverlar soni: mahalliy favs + boost-top "gamemenu" (favorit xizmat), takrorsiz. */
+    private int favCount() {
+        java.util.HashSet<String> seen = new java.util.HashSet<String>();
+        JSONObject fv = favs();
+        java.util.Iterator<String> it = fv.keys();
+        while (it.hasNext()) seen.add(it.next());
+        JSONArray sections = lastData == null ? null : lastData.optJSONArray("sections");
+        if (sections != null) for (int i = 0; i < sections.length(); i++) {
+            JSONObject s = sections.optJSONObject(i);
+            if (s == null || !s.optString("key", "").equals("gamemenu")) continue;
+            JSONArray l = s.optJSONArray("servers");
+            if (l != null) for (int k = 0; k < l.length(); k++) {
+                JSONObject sv = l.optJSONObject(k);
+                if (sv != null) seen.add(sv.optString("ip"));
+            }
+        }
+        return seen.size();
     }
 
     private void toggleFav(String ip, String name) {
@@ -4364,21 +4408,16 @@ public class MainActivity extends Activity {
         // Serverlar ro'yxati bosh ekrandan olib tashlandi: faqat "Серверы" kartasi (server soni bilan) qoldi.
         content.addView(serversCard());
         if (netDown && hasData()) content.addView(offlineCard());
-        else if (hasData() && !downloading) content.addView(botsCard());
 
-        // Добавить сервер (IP) -> o'yindagi «Избранное»ga qo'shiladi
-        Button addSrv = button(t("srv_add"), C_LINE);
-        addSrv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        addSrv.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                showAddServer();
-            }
-        });
-        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
-        alp.setMargins(0, dp(8), 0, dp(2));
-        content.addView(addSrv, alp);
+        // 3 plitka: Botlar | Добавить IP | Настройки (M3 ko'rinish)
+        content.addView(homeTiles());
 
+        // НОВОСТИ (faqat yangilik bo'lsa sarlavha chiqadi)
+        if (news != null && news.length() > 0) {
+            TextView nh = text(t("news_h"), 13, C_GOLD, true);
+            nh.setPadding(dp(4), dp(16), dp(4), dp(6));
+            content.addView(nh);
+        }
         addNews();
 
         status = text("", 13, C_MUTED, false);
@@ -4395,11 +4434,12 @@ public class MainActivity extends Activity {
         content.addView(ver);
     }
 
-    /** "Серверы" kartasi: server soni + o'yinchi soni, bosilsa to'liq ro'yxat (showServers) ochiladi. */
+    /** "Серверы" kartasi: server soni + o'yinchi soni (IP bo'yicha takrorsiz), bosilsa to'liq ro'yxat ochiladi. */
     private View serversCard() {
         int cnt = 0, players = 0;
         if (lastData != null) {
             JSONArray sections = lastData.optJSONArray("sections");
+            java.util.HashSet<String> seen = new java.util.HashSet<String>();
             if (sections != null) {
                 for (int i = 0; i < sections.length(); i++) {
                     JSONObject s = sections.optJSONObject(i);
@@ -4409,6 +4449,7 @@ public class MainActivity extends Activity {
                     for (int k = 0; k < list.length(); k++) {
                         JSONObject sv = list.optJSONObject(k);
                         if (sv == null) continue;
+                        if (!seen.add(sv.optString("ip"))) continue;   // takror server sanalmasin
                         cnt++;
                         players += sv.optInt("players", 0);
                     }
@@ -4418,8 +4459,13 @@ public class MainActivity extends Activity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding(dp(18), dp(16), dp(16), dp(16));
-        card.setBackground(round(C_ACCENT, 16, 0));
+        card.setPadding(dp(18), dp(18), dp(16), dp(18));
+        // gradient: qizil -> binafsha (M3)
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{0xFFE5333B, 0xFF9B3BD6});
+        g.setCornerRadius(dp(16));
+        card.setBackground(g);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(0, dp(8), 0, dp(2));
         card.setLayoutParams(lp);
@@ -4427,7 +4473,7 @@ public class MainActivity extends Activity {
         col.setOrientation(LinearLayout.VERTICAL);
         col.addView(text("🌐  " + t("sv_title"), 22, Color.WHITE, true));
         String sub = (cnt > 0) ? String.format(t("srv_sub"), String.valueOf(cnt), String.valueOf(players)) : t("srv_sub0");
-        col.addView(text(sub, 13, 0xFFFFE0E6, false));
+        col.addView(text(sub, 13, 0xFFFFE6EC, false));
         card.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView arrow = text("›", 30, Color.WHITE, true);
         card.addView(arrow);
@@ -4438,6 +4484,52 @@ public class MainActivity extends Activity {
             }
         });
         return card;
+    }
+
+    /** M3 bosh ekran: 3 plitka - Botlar | Добавить IP | Настройки */
+    private View homeTiles() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rlp.setMargins(0, dp(8), 0, dp(2));
+        row.setLayoutParams(rlp);
+        row.addView(homeTile("\uD83E\uDD16", t("tile_bots"), t("tile_bots_s"), 0xFFE0A41E, new View.OnClickListener() {
+            @Override public void onClick(View v) { showBotLevel(); }
+        }));
+        row.addView(homeTile("+", t("tile_add"), t("tile_add_s"), 0xFF37C871, new View.OnClickListener() {
+            @Override public void onClick(View v) { showAddServer(); }
+        }));
+        row.addView(homeTile("\u2699", t("tile_set"), t("tile_set_s"), 0xFF8E6BFA, new View.OnClickListener() {
+            @Override public void onClick(View v) { showSettings(); }
+        }));
+        return row;
+    }
+
+    private View homeTile(String icon, String title, String sub, int accent, View.OnClickListener cl) {
+        LinearLayout tl = new LinearLayout(this);
+        tl.setOrientation(LinearLayout.VERTICAL);
+        tl.setGravity(Gravity.CENTER_HORIZONTAL);
+        tl.setPadding(dp(6), dp(14), dp(6), dp(12));
+        tl.setBackground(round(C_CARD, 14, C_LINE));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lp.setMargins(dp(3), 0, dp(3), 0);
+        tl.setLayoutParams(lp);
+        TextView ic = text(icon, 22, Color.WHITE, true);
+        ic.setGravity(Gravity.CENTER);
+        int d = dp(46);
+        ic.setWidth(d);
+        ic.setHeight(d);
+        ic.setBackground(round(accent, 23, 0));
+        tl.addView(ic);
+        TextView tt = text(title, 14, C_TEXT, true);
+        tt.setGravity(Gravity.CENTER);
+        tt.setPadding(0, dp(9), 0, 0);
+        tl.addView(tt);
+        TextView st = text(sub, 11, C_MUTED, false);
+        st.setGravity(Gravity.CENTER);
+        tl.addView(st);
+        tl.setOnClickListener(cl);
+        return tl;
     }
 
     // ---------------- yangiliklar qatori ----------------
