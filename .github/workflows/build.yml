@@ -389,7 +389,7 @@ jobs:
 
           static void Con_BtDrawLoading( void )
           {
-              static int  bg = -1, shine = 0, dlmax = 0, bigtry = 0;
+              static int  bg = -1, shine = 0, dlmax = 0;
               static cl_font_t  bigfont;
               string  line1, line2, pcts;
               rgba_t  white = { 255, 255, 255, 255 }, grey = { 205, 190, 196, 255 };
@@ -409,12 +409,18 @@ jobs:
                   if( !bg ) bg = 0;
                   shine = ref.dllFuncs.GL_LoadTexture( "gfx/shell/bt_shine.png", NULL, 0, TF_IMAGE );
               }
-              if( !bigtry )
+              // katta % uchun: yuklangan konsol fontidan nusxa olib, o'lchamini ekran balandligiga qarab kattalaytiramiz
+              // (alohida fayl yuklash shart emas - teksturasi bir xil, faqat chizish o'lchami kattalashadi)
+              if( !bigfont.valid && con.curFont && con.curFont->valid )
               {
-                  float bs = ( con.curFont ? con.curFont->scale : 1.0f ) * 5.0f;
-                  bigtry = 1;
-                  if( !Con_LoadVariableWidthFont( "gfx/conchars.fnt", &bigfont, bs, &con_fontrender, TF_FONT|TF_NEAREST ))
-                      Con_LoadFixedWidthFont( "gfx/conchars", &bigfont, bs, &con_fontrender, TF_FONT|TF_NEAREST|TF_KEEP_SOURCE );
+                  int   i;
+                  float ns = h / 150.0f;   // ekranga nisbatan katta % o'lchami
+                  if( ns < 2.0f ) ns = 2.0f;
+                  bigfont = *con.curFont;
+                  bigfont.scale = ns;
+                  bigfont.charHeight = (int)( ( con.curFont->fontRc['0'].bottom - con.curFont->fontRc['0'].top ) * ns + 0.5f );
+                  for( i = 0; i < 256; i++ )
+                      bigfont.charWidths[i] = (int)( ( con.curFont->fontRc[i].right - con.curFont->fontRc[i].left ) * ns + 0.5f );
               }
 
               lng = Cvar_VariableString( "ui_language" );
@@ -427,19 +433,10 @@ jobs:
               {
                   float sa = 1280.0f / 720.0f, ea = (float)w / (float)Q_max( h, 1 );
                   float s1 = 0.0f, t1 = 0.0f, s2 = 1.0f, t2 = 1.0f;
-                  float sc, iw, ih, ix, iy;
-                  // 1) to'ldiruvchi orqa fon: cover (kesilgan) - chetlar qora bo'lib qolmasin
+                  // bitta rasm, ekranni to'ldiradi (cover)
                   if( ea > sa ) { t1 = ( 1.0f - sa / ea ) * 0.5f; t2 = 1.0f - t1; }
                   else { s1 = ( 1.0f - ea / sa ) * 0.5f; s2 = 1.0f - s1; }
                   ref.dllFuncs.R_DrawStretchPic( 0, 0, w, h, s1, t1, s2, t2, bg );
-                  ref.dllFuncs.FillRGBA( kRenderTransTexture, 0.0f, 0.0f, (float)w, (float)h, 0, 0, 0, 205 );
-                  // 2) asosiy rasm: contain (butun rasm ko'rinadi, askarlar kesilmaydi)
-                  sc = Q_min( (float)w / 1280.0f, (float)h / 720.0f );
-                  iw = 1280.0f * sc; ih = 720.0f * sc;
-                  ix = ( w - iw ) * 0.5f; iy = ( h - ih ) * 0.5f;
-                  ref.dllFuncs.GL_SetRenderMode( kRenderNormal );
-                  ref.dllFuncs.Color4ub( 255, 255, 255, 255 );
-                  ref.dllFuncs.R_DrawStretchPic( ix, iy, iw, ih, 0, 0, 1, 1, bg );
               }
               else ref.dllFuncs.R_DrawStretchPic( 0, 0, w, h, 0, 0, 1, 1, con.background ? con.background : R_GetBuiltinTexture( REF_BLACK_TEXTURE ));
 
