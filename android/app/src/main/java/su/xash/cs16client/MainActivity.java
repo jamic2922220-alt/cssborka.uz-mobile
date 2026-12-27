@@ -155,6 +155,8 @@ public class MainActivity extends Activity {
                 {"srv_add", "➕ Server qo'shish (IP)", "➕ Добавить сервер (IP)", "➕ Add server (IP)"},
                 {"sv_title", "Serverlar", "Серверы", "Servers"},
                 {"sv_open", "🌐 Serverlar", "🌐 Серверы", "🌐 Servers"},
+                {"srv_sub", "%1$s server · %2$s o'yinchi onlayn", "%1$s серверов · %2$s игроков онлайн", "%1$s servers · %2$s players online"},
+                {"srv_sub0", "Serverlar ro'yxati", "Список серверов", "Server list"},
                 {"sv_net", "Internet", "Интернет", "Internet"},
                 {"sv_fav", "Sevimlilar", "Избранное", "Favorites"},
                 {"sv_hist", "Tarix", "История", "History"},
@@ -469,14 +471,7 @@ public class MainActivity extends Activity {
         foot.setOrientation(LinearLayout.VERTICAL);
         foot.setPadding(dp(12), dp(8), dp(12), dp(12));
         foot.setBackgroundColor(0xFF0B080B);
-        Button play = button(t("play"), C_ACCENT);
-        play.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                launchGame(null);
-            }
-        });
-        foot.addView(play, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)));
+        // "ОТКРЫТЬ ИГРУ" tugmasi olib tashlandi: o'yinga Серверы (server tanlab) yoki Боты orqali kiriladi.
         TextView ad = text(t("ad"), 12, C_MUTED, false);
         ad.setGravity(Gravity.CENTER);
         ad.setPadding(0, dp(8), 0, 0);
@@ -4366,80 +4361,83 @@ public class MainActivity extends Activity {
         if (apkBuild > myBuild() && apkUrl.length() > 0) content.addView(updateCard());
         if (!setupDone() || downloading) content.addView(setupCard());
         content.addView(accountCard());
+        // Serverlar ro'yxati bosh ekrandan olib tashlandi: faqat "Серверы" kartasi (server soni bilan) qoldi.
+        content.addView(serversCard());
         if (netDown && hasData()) content.addView(offlineCard());
         else if (hasData() && !downloading) content.addView(botsCard());
-        addNews();
 
-        status = text("", 13, C_MUTED, false);
-        status.setPadding(dp(4), dp(10), dp(4), dp(4));
-        content.addView(status);
-
-        if (lastData == null) {
-            status.setText(t("loading"));
-            return;
-        }
-        JSONArray sections = lastData.optJSONArray("sections");
-        String flagBase = lastData.optString("flag_url", "http://mmb.boost-top.com/flag.php?c=");
-        int shown = 0;
-        Button openSv = button(t("sv_open"), C_ACCENT);
-        openSv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        openSv.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                showServers();
-            }
-        });
-        LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46));
-        olp.setMargins(0, dp(6), 0, 0);
-        content.addView(openSv, olp);
+        // Добавить сервер (IP) -> o'yindagi «Избранное»ga qo'shiladi
         Button addSrv = button(t("srv_add"), C_LINE);
-        addSrv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        addSrv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         addSrv.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 showAddServer();
             }
         });
-        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42));
-        alp.setMargins(0, dp(6), 0, dp(2));
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
+        alp.setMargins(0, dp(8), 0, dp(2));
         content.addView(addSrv, alp);
-        JSONObject fv = favs();
-        if (fv.length() > 0) {
-            content.addView(sectionHeader(t("favs"), "fav"));
-            java.util.Iterator<String> it = fv.keys();
-            int r = 1;
-            while (it.hasNext()) {
-                String fip = it.next();
-                content.addView(serverRow(findServer(fip, fv.optString(fip, fip)), r++, flagBase));
-                shown++;
-            }
-        }
-        if (sections != null) {
-            for (int i = 0; i < sections.length(); i++) {
-                JSONObject s = sections.optJSONObject(i);
-                if (s == null) continue;
-                JSONArray list = s.optJSONArray("servers");
-                if (list == null || list.length() == 0) continue;
-                String title = s.optString("title", "");
-                JSONObject titles = s.optJSONObject("titles");
-                if (titles != null && titles.has(lang)) title = titles.optString(lang, title);
-                content.addView(sectionHeader(title, s.optString("key", "")));
-                for (int k = 0; k < list.length(); k++) {
-                    JSONObject sv = list.optJSONObject(k);
-                    if (sv != null) {
-                        content.addView(serverRow(sv, k + 1, flagBase));
-                        shown++;
-                    }
-                }
-            }
-        }
-        status.setText(shown == 0 ? t("empty") : "");
-        status.setVisibility(shown == 0 ? View.VISIBLE : View.GONE);
+
+        addNews();
+
+        status = text("", 13, C_MUTED, false);
+        status.setPadding(dp(4), dp(10), dp(4), dp(4));
+        status.setGravity(android.view.Gravity.CENTER);
+        content.addView(status);
+        if (lastData == null) status.setText(t("loading"));
+        else status.setVisibility(View.GONE);
+
         // qaysi versiya o'rnatilgani doim ko'rinsin (muammo bo'lsa skrinshotdan aniq bilinadi)
         TextView ver = text("X CLIENT build " + myBuild(), 11, C_MUTED, false);
         ver.setGravity(android.view.Gravity.CENTER);
         ver.setPadding(dp(4), dp(14), dp(4), dp(10));
         content.addView(ver);
+    }
+
+    /** "Серверы" kartasi: server soni + o'yinchi soni, bosilsa to'liq ro'yxat (showServers) ochiladi. */
+    private View serversCard() {
+        int cnt = 0, players = 0;
+        if (lastData != null) {
+            JSONArray sections = lastData.optJSONArray("sections");
+            if (sections != null) {
+                for (int i = 0; i < sections.length(); i++) {
+                    JSONObject s = sections.optJSONObject(i);
+                    if (s == null) continue;
+                    JSONArray list = s.optJSONArray("servers");
+                    if (list == null) continue;
+                    for (int k = 0; k < list.length(); k++) {
+                        JSONObject sv = list.optJSONObject(k);
+                        if (sv == null) continue;
+                        cnt++;
+                        players += sv.optInt("players", 0);
+                    }
+                }
+            }
+        }
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(18), dp(16), dp(16), dp(16));
+        card.setBackground(round(C_ACCENT, 16, 0));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, dp(8), 0, dp(2));
+        card.setLayoutParams(lp);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.addView(text("🌐  " + t("sv_title"), 22, Color.WHITE, true));
+        String sub = (cnt > 0) ? String.format(t("srv_sub"), String.valueOf(cnt), String.valueOf(players)) : t("srv_sub0");
+        col.addView(text(sub, 13, 0xFFFFE0E6, false));
+        card.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView arrow = text("›", 30, Color.WHITE, true);
+        card.addView(arrow);
+        card.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showServers();
+            }
+        });
+        return card;
     }
 
     // ---------------- yangiliklar qatori ----------------
