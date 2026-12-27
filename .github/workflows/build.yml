@@ -411,7 +411,7 @@ jobs:
               }
               if( !bigtry )
               {
-                  float bs = ( con.curFont ? con.curFont->scale : 1.0f ) * 3.3f;
+                  float bs = ( con.curFont ? con.curFont->scale : 1.0f ) * 5.0f;
                   bigtry = 1;
                   if( !Con_LoadVariableWidthFont( "gfx/conchars.fnt", &bigfont, bs, &con_fontrender, TF_FONT|TF_NEAREST ))
                       Con_LoadFixedWidthFont( "gfx/conchars", &bigfont, bs, &con_fontrender, TF_FONT|TF_NEAREST|TF_KEEP_SOURCE );
@@ -427,9 +427,19 @@ jobs:
               {
                   float sa = 1280.0f / 720.0f, ea = (float)w / (float)Q_max( h, 1 );
                   float s1 = 0.0f, t1 = 0.0f, s2 = 1.0f, t2 = 1.0f;
+                  float sc, iw, ih, ix, iy;
+                  // 1) to'ldiruvchi orqa fon: cover (kesilgan) - chetlar qora bo'lib qolmasin
                   if( ea > sa ) { t1 = ( 1.0f - sa / ea ) * 0.5f; t2 = 1.0f - t1; }
                   else { s1 = ( 1.0f - ea / sa ) * 0.5f; s2 = 1.0f - s1; }
                   ref.dllFuncs.R_DrawStretchPic( 0, 0, w, h, s1, t1, s2, t2, bg );
+                  ref.dllFuncs.FillRGBA( kRenderTransTexture, 0.0f, 0.0f, (float)w, (float)h, 0, 0, 0, 205 );
+                  // 2) asosiy rasm: contain (butun rasm ko'rinadi, askarlar kesilmaydi)
+                  sc = Q_min( (float)w / 1280.0f, (float)h / 720.0f );
+                  iw = 1280.0f * sc; ih = 720.0f * sc;
+                  ix = ( w - iw ) * 0.5f; iy = ( h - ih ) * 0.5f;
+                  ref.dllFuncs.GL_SetRenderMode( kRenderNormal );
+                  ref.dllFuncs.Color4ub( 255, 255, 255, 255 );
+                  ref.dllFuncs.R_DrawStretchPic( ix, iy, iw, ih, 0, 0, 1, 1, bg );
               }
               else ref.dllFuncs.R_DrawStretchPic( 0, 0, w, h, 0, 0, 1, 1, con.background ? con.background : R_GetBuiltinTexture( REF_BLACK_TEXTURE ));
 
@@ -505,12 +515,12 @@ jobs:
                   return;
 
               // status + katta % + server/fayl/xarita + bekor
-              Con_BtCenter( con.curFont, w, h * 0.600f, white, line1 );
+              Con_BtCenter( con.curFont, w, h * 0.545f, white, line1 );
               if( pcts[0] )
-                  Con_BtCenter( bigfont.valid ? &bigfont : con.curFont, w, h * 0.655f, white, pcts );
+                  Con_BtCenter( bigfont.valid ? &bigfont : con.curFont, w, h * 0.590f, white, pcts );
               if( line2[0] )
-                  Con_BtCenter( con.curFont, w, h * 0.865f, grey, line2 );
-              Con_BtCenter( con.curFont, w, h * 0.920f, grey, L_CANCEL[li] );
+                  Con_BtCenter( con.curFont, w, h * 0.870f, grey, line2 );
+              Con_BtCenter( con.curFont, w, h * 0.925f, grey, L_CANCEL[li] );
           }
 
           /*
