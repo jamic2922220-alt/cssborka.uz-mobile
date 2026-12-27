@@ -434,26 +434,44 @@ jobs:
               else ref.dllFuncs.R_DrawStretchPic( 0, 0, w, h, 0, 0, 1, 1, con.background ? con.background : R_GetBuiltinTexture( REF_BLACK_TEXTURE ));
 
               line1[0] = 0; line2[0] = 0; pcts[0] = 0;
-              if( cls.state == ca_connecting )
               {
-                  dlmax = 0;
-                  Q_strncpy( line1, L_CONN[li], sizeof( line1 ));
-                  Q_strncpy( line2, cls.servername, sizeof( line2 ));
-              }
-              else if( host.downloadcount > 0 || scr_download.value >= 0.0f )
-              {
-                  float cur = scr_download.value >= 0.0f ? scr_download.value / 100.0f : 0.0f;
-                  if( host.downloadcount > dlmax ) dlmax = host.downloadcount;
-                  frac = dlmax > 0 ? ( dlmax - host.downloadcount + cur ) / (float)dlmax : cur;
-                  frac = bound( 0.0f, frac, 1.0f );
-                  Q_snprintf( line1, sizeof( line1 ), L_DL[li], host.downloadcount );
-                  Q_snprintf( line2, sizeof( line2 ), "%s", host.downloadfile );
+                  // umumiy progress: ulanish(0-15%) -> yuklash(15-85%) -> kirish(85-99%). Doim % ko'rinadi.
+                  static float shown = 0.0f;
+                  static double lastt = 0.0;
+                  float target = 0.0f, dt;
+                  double now = host.realtime;
+                  if( cls.state == ca_connecting )
+                  {
+                      dlmax = 0;
+                      if( shown > 0.5f ) shown = 0.0f;   // yangi ulanish - noldan
+                      target = 0.12f;
+                      Q_strncpy( line1, L_CONN[li], sizeof( line1 ));
+                      Q_strncpy( line2, cls.servername, sizeof( line2 ));
+                  }
+                  else if( host.downloadcount > 0 || scr_download.value >= 0.0f )
+                  {
+                      float cur = scr_download.value >= 0.0f ? scr_download.value / 100.0f : 0.0f;
+                      float dlfrac;
+                      if( host.downloadcount > dlmax ) dlmax = host.downloadcount;
+                      dlfrac = dlmax > 0 ? ( dlmax - host.downloadcount + cur ) / (float)dlmax : cur;
+                      dlfrac = bound( 0.0f, dlfrac, 1.0f );
+                      target = 0.15f + 0.70f * dlfrac;
+                      Q_snprintf( line1, sizeof( line1 ), L_DL[li], host.downloadcount );
+                      Q_snprintf( line2, sizeof( line2 ), "%s", host.downloadfile );
+                  }
+                  else
+                  {
+                      target = 0.99f;
+                      Q_strncpy( line1, cls.state == ca_validate ? L_VAL[li] : L_ENT[li], sizeof( line1 ));
+                      if( clgame.mapname[0] ) Q_snprintf( line2, sizeof( line2 ), L_MAP[li], clgame.mapname );
+                  }
+                  dt = ( lastt > 0.0 ) ? (float)( now - lastt ) : 0.0f;
+                  lastt = now;
+                  if( dt < 0.0f ) dt = 0.0f;
+                  if( dt > 0.25f ) dt = 0.25f;
+                  if( target > shown ) shown += ( target - shown ) * Q_min( 1.0f, dt * 2.2f );
+                  frac = bound( 0.0f, shown, 1.0f );
                   Q_snprintf( pcts, sizeof( pcts ), "%d%%", (int)( frac * 100.0f ));
-              }
-              else
-              {
-                  Q_strncpy( line1, cls.state == ca_validate ? L_VAL[li] : L_ENT[li], sizeof( line1 ));
-                  if( clgame.mapname[0] ) Q_snprintf( line2, sizeof( line2 ), L_MAP[li], clgame.mapname );
               }
 
               // progress chizig'i (markazda, qalin, yorqin uchi bilan)
