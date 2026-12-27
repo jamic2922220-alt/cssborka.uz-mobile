@@ -389,7 +389,7 @@ jobs:
 
           static void Con_BtDrawLoading( void )
           {
-              static int  bg = -1, dot = 0, disc = 0, dlmax = 0, bigtry = 0;
+              static int  bg = -1, shine = 0, dlmax = 0, bigtry = 0;
               static cl_font_t  bigfont;
               string  line1, line2, pcts;
               rgba_t  white = { 255, 255, 255, 255 }, grey = { 205, 190, 196, 255 };
@@ -407,12 +407,11 @@ jobs:
               {
                   bg = ref.dllFuncs.GL_LoadTexture( "gfx/shell/bt_loading.png", NULL, 0, TF_IMAGE );
                   if( !bg ) bg = 0;
-                  dot = ref.dllFuncs.GL_LoadTexture( "gfx/shell/bt_dot.png", NULL, 0, TF_IMAGE );
-                  disc = ref.dllFuncs.GL_LoadTexture( "gfx/shell/bt_disc.png", NULL, 0, TF_IMAGE );
+                  shine = ref.dllFuncs.GL_LoadTexture( "gfx/shell/bt_shine.png", NULL, 0, TF_IMAGE );
               }
               if( !bigtry )
               {
-                  float bs = ( con.curFont ? con.curFont->scale : 1.0f ) * 2.3f;
+                  float bs = ( con.curFont ? con.curFont->scale : 1.0f ) * 3.3f;
                   bigtry = 1;
                   if( !Con_LoadVariableWidthFont( "gfx/conchars.fnt", &bigfont, bs, &con_fontrender, TF_FONT|TF_NEAREST ))
                       Con_LoadFixedWidthFont( "gfx/conchars", &bigfont, bs, &con_fontrender, TF_FONT|TF_NEAREST|TF_KEEP_SOURCE );
@@ -475,64 +474,43 @@ jobs:
                   Q_snprintf( pcts, sizeof( pcts ), "%d%%", (int)( frac * 100.0f ));
               }
 
-              // --- aylana (ring) progress: markaz shisha disk + xira track + gradient qizil yoy + yorqin yetakchi nuqta ---
+              // --- kattaroq foizli progress bar + har 5 sekundda shisha-yorug'lik o'tadi ---
               {
-                  float cx = w * 0.5f, cy = h * 0.455f, R = h * 0.255f;
-                  float dd = Q_max( 6.0f, h * 0.052f ), half = dd * 0.5f;
-                  float a0 = -90.0f, a1 = a0 + 360.0f * frac;
-                  const float D2R = 0.0174532925f;
-                  int   N = 96, i, np = (int)( N * frac + 0.5f );
-
-                  if( disc > 0 )
+                  float pbw = w * 0.74f, pbx = ( w - pbw ) * 0.5f;
+                  float pbh = Q_max( 14.0f, h * 0.034f ), pby = h * 0.790f;
+                  float fw = pbw * frac;
+                  ref.dllFuncs.FillRGBA( kRenderTransTexture, pbx, pby, pbw, pbh, 255, 255, 255, 40 );
+                  if( fw > 0.0f )
                   {
-                      float ds = 2.0f * R - dd * 1.3f;
-                      ref.dllFuncs.GL_SetRenderMode( kRenderTransTexture );
-                      ref.dllFuncs.Color4ub( 255, 255, 255, 255 );
-                      ref.dllFuncs.R_DrawStretchPic( cx - ds * 0.5f, cy - ds * 0.5f, ds, ds, 0, 0, 1, 1, disc );
+                      ref.dllFuncs.FillRGBA( kRenderTransTexture, pbx, pby, fw, pbh, 228, 44, 60, 255 );
+                      if( fw > 14.0f ) ref.dllFuncs.FillRGBA( kRenderTransTexture, pbx + fw - 12.0f, pby, 12.0f, pbh, 255, 210, 220, 255 );
                   }
-                  if( dot > 0 )
+                  if( shine > 0 )   // shisha-yorug'lik: har 5 s da chapdan o'ngga o'tadi
                   {
-                      ref.dllFuncs.GL_SetRenderMode( kRenderTransTexture );
-                      for( i = 0; i < N; i++ )   // track - to'liq doira, xira
+                      double ph = fmod( host.realtime, 5.0 );
+                      if( ph < 0.85 )
                       {
-                          float a = ( a0 + 360.0f * i / N ) * D2R;
-                          float px = cx + R * (float)cos( a ), py = cy + R * (float)sin( a );
-                          ref.dllFuncs.Color4ub( 255, 255, 255, 30 );
-                          ref.dllFuncs.R_DrawStretchPic( px - half, py - half, dd, dd, 0, 0, 1, 1, dot );
-                      }
-                      for( i = 0; i <= np && i < N; i++ )   // progress - gradient qizil
-                      {
-                          float f = N > 1 ? (float)i / ( N - 1 ) : 0.0f;
-                          float a = ( a0 + 360.0f * i / N ) * D2R;
-                          float px = cx + R * (float)cos( a ), py = cy + R * (float)sin( a );
-                          ref.dllFuncs.Color4ub( (int)( 150 + 105 * f ), (int)( 16 + 139 * f ), (int)( 40 + 130 * f ), 255 );
-                          ref.dllFuncs.R_DrawStretchPic( px - half, py - half, dd, dd, 0, 0, 1, 1, dot );
-                      }
-                      {   // yorqin yetakchi nuqta + glow
-                          float a = a1 * D2R, px = cx + R * (float)cos( a ), py = cy + R * (float)sin( a );
+                          float tt = (float)( ph / 0.85 );
+                          float sw = w * 0.20f, sx = -sw + ( w + 2.0f * sw ) * tt;
                           ref.dllFuncs.GL_SetRenderMode( kRenderTransAdd );
-                          ref.dllFuncs.Color4ub( 255, 150, 170, 170 );
-                          ref.dllFuncs.R_DrawStretchPic( px - dd, py - dd, dd * 2.0f, dd * 2.0f, 0, 0, 1, 1, dot );
-                          ref.dllFuncs.GL_SetRenderMode( kRenderTransTexture );
-                          ref.dllFuncs.Color4ub( 255, 245, 248, 255 );
-                          ref.dllFuncs.R_DrawStretchPic( px - half * 0.8f, py - half * 0.8f, dd * 0.8f, dd * 0.8f, 0, 0, 1, 1, dot );
+                          ref.dllFuncs.Color4ub( 255, 255, 255, 55 );
+                          ref.dllFuncs.R_DrawStretchPic( sx - sw * 0.5f, 0.0f, sw, (float)h, 0, 0, 1, 1, shine );
+                          ref.dllFuncs.GL_SetRenderMode( kRenderNormal );
+                          ref.dllFuncs.Color4ub( 255, 255, 255, 255 );
                       }
                   }
-                  ref.dllFuncs.GL_SetRenderMode( kRenderNormal );
-                  ref.dllFuncs.Color4ub( 255, 255, 255, 255 );
               }
 
               if( !con.curFont )
                   return;
 
-              // logo (tepada) + katta % (disk ichida) + status/server (halqa ostida) + bekor
-              Con_BtCenter( con.curFont, w, h * 0.075f, white, "X CLIENT" );
+              // status + katta % + server/fayl/xarita + bekor
+              Con_BtCenter( con.curFont, w, h * 0.600f, white, line1 );
               if( pcts[0] )
-                  Con_BtCenter( bigfont.valid ? &bigfont : con.curFont, w, h * 0.415f, white, pcts );
-              Con_BtCenter( con.curFont, w, h * 0.795f, white, line1 );
+                  Con_BtCenter( bigfont.valid ? &bigfont : con.curFont, w, h * 0.655f, white, pcts );
               if( line2[0] )
-                  Con_BtCenter( con.curFont, w, h * 0.850f, grey, line2 );
-              Con_BtCenter( con.curFont, w, h * 0.905f, grey, L_CANCEL[li] );
+                  Con_BtCenter( con.curFont, w, h * 0.865f, grey, line2 );
+              Con_BtCenter( con.curFont, w, h * 0.920f, grey, L_CANCEL[li] );
           }
 
           /*
