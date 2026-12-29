@@ -27,7 +27,7 @@ import java.net.URL;
  */
 public class UpdCheckReceiver extends BroadcastReceiver {
     static final String CH = "xc_newver";
-    private static final String CONFIG_URL = "http://mmb.boost-top.com/mobile.json";
+    private static final String CONFIG_URL = "https://mmb.boost-top.com/mobile.json";
 
     static void schedule(Context ctx) {
         try {

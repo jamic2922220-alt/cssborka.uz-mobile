@@ -71,12 +71,12 @@ import javax.net.ssl.X509TrustManager;
 public class MainActivity extends Activity {
 
     // ---------------- sozlamalar (saytdagi mobile.json ularni almashtira oladi) ----------------
-    private static final String SERVERS_URL = "http://mmb.boost-top.com/servers.php";
-    private static final String CONFIG_URL = "http://mmb.boost-top.com/mobile.json";
+    private static final String SERVERS_URL = "https://mmb.boost-top.com/servers.php";
+    private static final String CONFIG_URL = "https://mmb.boost-top.com/mobile.json";
     // Dvijok bu manzilga "/v1/servers/cstrike" qo'shib so'raydi
-    private static final String STATS_URL = "http://mmb.boost-top.com/stats.php";
-    private static final String MASTER_URL = "http://mmb.boost-top.com/ms.php?q=";
-    private String dataUrl = "http://mmb.boost-top.com/mobile/cs16_data.zip";
+    private static final String STATS_URL = "https://mmb.boost-top.com/stats.php";
+    private static final String MASTER_URL = "https://mmb.boost-top.com/ms.php?q=";
+    private String dataUrl = "https://mmb.boost-top.com/mobile/cs16_data.zip";
     private String engineUrl = "https://github.com/FWGS/xash3d-fwgs/releases/tag/continuous";
     private String siteUrl = "https://boost-top.com";
     private int dataSizeMb = 250;
@@ -3641,7 +3641,7 @@ public class MainActivity extends Activity {
         if (svList == null) return;
         svList.removeAllViews();
         svPingViews.clear();
-        String flagBase = lastData == null ? "http://mmb.boost-top.com/flag.php?c=" : lastData.optString("flag_url", "http://mmb.boost-top.com/flag.php?c=");
+        String flagBase = lastData == null ? "https://mmb.boost-top.com/flag.php?c=" : lastData.optString("flag_url", "https://mmb.boost-top.com/flag.php?c=");
         int nSrv = 0, nPl = 0;
         java.util.List<Object[]> groups = new java.util.ArrayList<Object[]>();   // {sarlavha, nishon rangi, ro'yxat}
         if (svTab.equals("net") || svTab.equals("top")) {
