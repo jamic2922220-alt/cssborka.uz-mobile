@@ -409,18 +409,13 @@ jobs:
                   if( !bg ) bg = 0;
                   shine = ref.dllFuncs.GL_LoadTexture( "gfx/shell/bt_shine.png", NULL, 0, TF_IMAGE );
               }
-              // katta % uchun: yuklangan konsol fontidan nusxa olib, o'lchamini ekran balandligiga qarab kattalaytiramiz
-              // (alohida fayl yuklash shart emas - teksturasi bir xil, faqat chizish o'lchami kattalashadi)
-              if( !bigfont.valid && con.curFont && con.curFont->valid )
+              // katta % uchun alohida font: NEAREST (filtrsiz - chetlari bleed/buzilmaydi) + ekran balandligiga qarab katta o'lcham
+              if( !bigfont.valid )
               {
-                  int   i;
-                  float ns = h / 150.0f;   // ekranga nisbatan katta % o'lchami
-                  if( ns < 2.0f ) ns = 2.0f;
-                  bigfont = *con.curFont;
-                  bigfont.scale = ns;
-                  bigfont.charHeight = (int)( ( con.curFont->fontRc['0'].bottom - con.curFont->fontRc['0'].top ) * ns + 0.5f );
-                  for( i = 0; i < 256; i++ )
-                      bigfont.charWidths[i] = (int)( ( con.curFont->fontRc[i].right - con.curFont->fontRc[i].left ) * ns + 0.5f );
+                  float bs = h / 150.0f;
+                  if( bs < 2.0f ) bs = 2.0f;
+                  if( !Con_LoadVariableWidthFont( "gfx/conchars.fnt", &bigfont, bs, &con_fontrender, TF_FONT|TF_NEAREST ))
+                      Con_LoadFixedWidthFont( "gfx/conchars", &bigfont, bs, &con_fontrender, TF_FONT|TF_NEAREST|TF_KEEP_SOURCE );
               }
 
               lng = Cvar_VariableString( "ui_language" );
