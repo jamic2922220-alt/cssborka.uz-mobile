@@ -106,6 +106,7 @@ public class MainActivity extends Activity {
     private final Map<String, Bitmap> flags = new HashMap<String, Bitmap>();
     private String lang = "uz";
     private volatile boolean downloading = false;
+    private boolean autoDlTried = false;   // o'yin fayli yo'q bo'lsa - bir marta avtomat yuklashga urinamiz (shu ochilishda)
     private boolean retryPending = false;
     private ProgressBar dlBar;
     private TextView dlText;
@@ -516,6 +517,7 @@ public class MainActivity extends Activity {
         accLoad();
         render();
         loadServers();
+        maybeAutoDownload();   // o'yin fayli yo'q bo'lsa - o'zi yuklab olishni boshlaydi
     }
 
     // ---------------- dvijok va o'yin fayllari ----------------
@@ -1551,6 +1553,15 @@ public class MainActivity extends Activity {
                 })
                 .setNegativeButton(t("cancel"), null)
                 .show();
+    }
+
+    /** Ilova ochilganda o'yin fayli yo'q bo'lsa - o'zi yuklab olishni boshlaydi (ko'pchilik "YUKLASH" tugmasini bosmasligini bilmaydi).
+     *  Wi-Fi bo'lsa to'g'ridan-to'g'ri, mobil internetda esa (265 MB behuda ketmasin) avval "davom?" deb so'raydi. */
+    private void maybeAutoDownload() {
+        if (downloading || autoDlTried || hasData() || isFinishing()) return;
+        autoDlTried = true;
+        if (wifiNet()) startDownload();   // Wi-Fi/kabel: darhol avtomat
+        else confirmDownload();           // mobil internet: 265 MB uchun bir marta so'raymiz
     }
 
     private void confirmDownload() {
